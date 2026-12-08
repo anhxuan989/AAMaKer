@@ -43,15 +43,22 @@ class CarStageCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
 
     override fun onCreateSession(): Session = CarStageSession()
+
+    override fun onDestroy() {
+        super.onDestroy()
+        runCatching {
+            PhoneRotationStateGuard.restoreAfterCarSession(applicationContext, "car_stage")
+        }
+    }
 }
 
 private class CarStageSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         val appCtx = carContext.applicationContext
-        PhoneRotationStateGuard.captureBeforeCarSession(appCtx)
+        PhoneRotationStateGuard.captureBeforeCarSession(appCtx, "car_stage")
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
-                PhoneRotationStateGuard.restoreAfterCarSession(appCtx)
+                PhoneRotationStateGuard.restoreAfterCarSession(appCtx, "car_stage")
             }
         })
         return CarStageProjectionScreen(carContext)

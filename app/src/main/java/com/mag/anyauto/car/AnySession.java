@@ -18,11 +18,19 @@ import com.mag.anyauto.Prefs;
 import com.mag.anyauto.Shell;
 import com.mag.anyauto.TargetAppConfig;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 /**
  * One car session, one virtual display for its whole life. The root screen is the mirror; the
  * apps grid goes on top of it when no app was shown before (or that app is gone).
  */
 public final class AnySession extends Session {
+    private static final AtomicInteger ACTIVE_SESSIONS = new AtomicInteger(0);
+
+    public static boolean isConnected() {
+        return ACTIVE_SESSIONS.get() > 0;
+    }
+
     private Mirror mirror;
     private MirrorScreen screen;
 
@@ -30,7 +38,8 @@ public final class AnySession extends Session {
     @Override
     public Screen onCreateScreen(@NonNull Intent intent) {
         CarContext c = getCarContext();
-        PhoneRotationStateGuard.captureBeforeCarSession(c.getApplicationContext());
+        ACTIVE_SESSIONS.incrementAndGet();
+        PhoneRotationStateGuard.captureBeforeCarSession(c.getApplicationContext(), "anyauto");
         Shell.init(c);
         mirror = new Mirror(c, () -> {
             if (screen != null) screen.invalidate();
@@ -39,8 +48,11 @@ public final class AnySession extends Session {
         getLifecycle().addObserver(new DefaultLifecycleObserver() {
             @Override
             public void onDestroy(@NonNull LifecycleOwner owner) {
+                int remaining = ACTIVE_SESSIONS.updateAndGet(v -> Math.max(0, v - 1));
                 mirror.release();
-                PhoneRotationStateGuard.restoreAfterCarSession(c.getApplicationContext());
+                if (remaining == 0) {
+                    PhoneRotationStateGuard.restoreAfterCarSession(c.getApplicationContext(), "anyauto");
+                }
             }
         });
         TargetAppConfig.Info dedicated = TargetAppConfig.get(c);

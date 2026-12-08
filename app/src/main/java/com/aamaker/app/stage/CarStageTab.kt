@@ -1,15 +1,8 @@
 package com.aamaker.app.stage
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,27 +16,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -61,30 +49,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aamaker.app.data.TargetAppCandidate
+import com.aamaker.app.i18n.AppStrings
 import com.aamaker.app.i18n.CarStageStrings
+import com.aamaker.core.installer.adb.LocalAdbConnectionManager
 
 @Composable
 fun CarStageTab(
     candidates: List<TargetAppCandidate>,
     strings: CarStageStrings,
-    onRequestShizuku: () -> Unit
+    appStrings: AppStrings,
+    onOpenShizukuAdbSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val stageState by CarStageBridge.state.collectAsState()
     var showAppPicker by remember { mutableStateOf(false) }
-    var showPairingDialog by remember { mutableStateOf(false) }
-
-    if (showPairingDialog) {
-        ShizukuStylePairingDialog(
-            strings = strings,
-            onDismiss = { showPairingDialog = false }
-        )
-    }
 
     LaunchedEffect(Unit) {
         CarStageBridge.init(context)
@@ -93,6 +75,10 @@ fun CarStageTab(
     val shizukuReady = remember(stageState.isBound, stageState.isBinding, stageState.lastError) {
         CarStageBridge.isShizukuReady()
     }
+    val localAdbReady = remember(stageState.isBound, stageState.isPaired) {
+        runCatching { LocalAdbConnectionManager.getInstance(context).isConnected }.getOrDefault(false)
+    }
+    val bridgeReady = stageState.isBound || shizukuReady || localAdbReady
 
     val installedByPkg = remember(candidates) {
         candidates.associateBy { it.packageName }
@@ -119,342 +105,48 @@ fun CarStageTab(
             )
         }
 
-        // 1. Bridge Status Card
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        // Compact shortcut banner ONLY if Shizuku / Local ADB is not connected yet (all connection controls live in Other Settings)
+        if (!bridgeReady) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
-                    Text(
-                        text = strings.bridgeCardTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (stageState.isBound) Icons.Default.CheckCircle else Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = if (stageState.isBound) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = when {
-                                stageState.isBound -> strings.statusConnected
-                                stageState.isBinding -> strings.statusConnecting
-                                else -> strings.statusDisconnected
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (stageState.isBound) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-                }
-
-                // Bridge mode selector: Shizuku vs Local Wireless ADB
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    FilterChip(
-                        selected = stageState.config.bridgeMode == StageBridgeMode.SHIZUKU,
-                        onClick = { CarStageBridge.setBridgeMode(context, StageBridgeMode.SHIZUKU) },
-                        label = { Text(strings.bridgeModeShizuku, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = appStrings.shizukuAdbNotConnectedHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.weight(1f)
                     )
-                    FilterChip(
-                        selected = stageState.config.bridgeMode == StageBridgeMode.LOCAL_WIRELESS_ADB,
-                        onClick = { CarStageBridge.setBridgeMode(context, StageBridgeMode.LOCAL_WIRELESS_ADB) },
-                        label = { Text(strings.bridgeModeLocalAdb, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                val engineLabel = when (stageState.engineMode) {
-                    "VIRTUAL_DEVICE" -> strings.engineVirtualDevice
-                    "TRUSTED_DISPLAY" -> strings.engineTrustedDisplay
-                    "LOCAL_ADB" -> strings.engineLocalAdb
-                    else -> strings.engineStopped
-                }
-                Text(
-                    text = if (stageState.activeDisplayId > 0) {
-                        "$engineLabel • ${strings.displayIdLabel}: ${stageState.activeDisplayId}"
-                    } else {
-                        engineLabel
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (stageState.config.bridgeMode == StageBridgeMode.LOCAL_WIRELESS_ADB) {
-                    var hostText by remember(stageState.config.adbHost) { mutableStateOf(stageState.config.adbHost) }
-                    var portText by remember(stageState.config.adbPort) { mutableStateOf(stageState.config.adbPort.toString()) }
-                    var pairingPortText by remember(stageState.discoveredPairingPort) {
-                        mutableStateOf(stageState.discoveredPairingPort?.toString().orEmpty())
-                    }
-                    var pairingCodeText by remember { mutableStateOf("") }
-
-                    Text(
-                        text = strings.adbPairingGuide,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    Spacer(modifier = Modifier.width(8.dp))
+                    FilledTonalButton(
+                        onClick = onOpenShizukuAdbSettings,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        FilledTonalButton(
-                            onClick = {
-                                if (stageState.isPairingServiceRunning) {
-                                    CarStageBridge.stopShizukuStylePairingService(context)
-                                } else {
-                                    showPairingDialog = true
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = if (stageState.isPairingServiceRunning) strings.btnStopPairing else strings.btnPairAdb,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                if (arePairingNotificationsEnabled(context)) {
-                                    CarStageBridge.startShizukuStylePairingService(context)
-                                }
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(strings.btnOpenDevOptions, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-
-                    // Live Shizuku-identical searching & code entry panel right inside the card when Scan or Pairing is active!
-                    if (stageState.isScanningMdns || stageState.isPairingServiceRunning || stageState.discoveredPairingPort != null) {
-                        val foundPairingPort = stageState.discoveredPairingPort
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (foundPairingPort != null && foundPairingPort > 0) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (foundPairingPort != null && foundPairingPort > 0 && !stageState.isBinding) {
-                                        Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    } else {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = when {
-                                                stageState.isBinding -> strings.statusConnecting
-                                                foundPairingPort != null && foundPairingPort > 0 ->
-                                                    "${strings.notifPairFoundTitle} ($foundPairingPort)"
-                                                else -> strings.notifPairSearchingTitle
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        Text(
-                                            text = when {
-                                                stageState.isBinding -> strings.notifPairWorkingText
-                                                foundPairingPort != null && foundPairingPort > 0 -> strings.notifPairFoundText
-                                                else -> strings.notifPairSearchingText
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    OutlinedTextField(
-                                        value = pairingPortText,
-                                        onValueChange = { value ->
-                                            pairingPortText = value.filter { it.isDigit() }.take(5)
-                                        },
-                                        label = { Text(strings.adbPortLabel) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.weight(0.9f)
-                                    )
-                                    OutlinedTextField(
-                                        value = pairingCodeText,
-                                        onValueChange = { value ->
-                                            val clean = value.filter { it.isDigit() }.take(6)
-                                            pairingCodeText = clean
-                                            val pPort = pairingPortText.toIntOrNull() ?: stageState.discoveredPairingPort ?: -1
-                                            if (clean.length == 6 && pPort > 0 && !stageState.isBinding) {
-                                                CarStageBridge.pairWithCodeFromUi(context, pPort, clean)
-                                            }
-                                        },
-                                        label = { Text(strings.adbPairingCodeLabel) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.weight(1.3f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedTextField(
-                            value = hostText,
-                            onValueChange = { value ->
-                                hostText = value
-                                CarStageBridge.updateConfig(context) { it.copy(adbHost = value.trim()) }
-                            },
-                            label = { Text(strings.adbHostLabel) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1.4f)
-                        )
-                        OutlinedTextField(
-                            value = portText,
-                            onValueChange = { value ->
-                                portText = value.filter { it.isDigit() }.take(5)
-                                portText.toIntOrNull()?.let { p ->
-                                    CarStageBridge.updateConfig(context) { it.copy(adbPort = p) }
-                                }
-                            },
-                            label = { Text(strings.adbPortLabel) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    if (stageState.discoveredAdbPort != null) {
                         Text(
-                            text = "${strings.adbFoundPortFormat}: ${stageState.discoveredAdbPort}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            text = appStrings.goToShizukuAdbSettingsButton,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1
                         )
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                if (stageState.isScanningMdns || stageState.isPairingServiceRunning) {
-                                    CarStageBridge.stopMdnsScan()
-                                    CarStageBridge.stopShizukuStylePairingService(context)
-                                } else {
-                                    showPairingDialog = true
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = if (stageState.isScanningMdns || stageState.isPairingServiceRunning) {
-                                    strings.btnStopScan
-                                } else {
-                                    strings.btnScanMdns
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                if (stageState.lastError.isNotBlank()) {
-                    Text(
-                        text = stageState.lastError,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (stageState.config.bridgeMode == StageBridgeMode.SHIZUKU && !shizukuReady) {
-                        Button(
-                            onClick = onRequestShizuku,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(strings.btnGrantShizuku, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    } else if (!stageState.isBound) {
-                        Button(
-                            onClick = { CarStageBridge.connect(context) },
-                            enabled = !stageState.isBinding,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(strings.btnConnect, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    } else {
-                        FilledTonalButton(
-                            onClick = { CarStageBridge.startDisplay() },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(strings.btnStartDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        OutlinedButton(
-                            onClick = { CarStageBridge.disconnect() }
-                        ) {
-                            Text(strings.btnDisconnect, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
                     }
                 }
             }
         }
 
-        // 2. Car Screen Layout & Minimalist Controls Card
+        // 1. Car Screen Layout & Minimalist Controls Card
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
@@ -690,13 +382,18 @@ fun CarStageTab(
                                 )
                             }
                             IconButton(
-                                onClick = { CarStageBridge.launchOrMoveApp(pkg) },
-                                enabled = stageState.isBound
+                                onClick = {
+                                    if (!stageState.isBound) {
+                                        CarStageBridge.connect(context)
+                                    }
+                                    CarStageBridge.launchOrMoveApp(pkg)
+                                },
+                                enabled = bridgeReady
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = strings.btnLaunch,
-                                    tint = if (stageState.isBound) {
+                                    tint = if (bridgeReady) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)

@@ -14,6 +14,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.aamaker.app" />
     </queries>
 
     <application

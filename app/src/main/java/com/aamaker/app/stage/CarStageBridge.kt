@@ -34,6 +34,7 @@ import rikka.shizuku.Shizuku
 data class CarStageState(
     val isBound: Boolean = false,
     val isBinding: Boolean = false,
+    val isCarSurfaceAttached: Boolean = false,
     val isScanningMdns: Boolean = false,
     val isPairingServiceRunning: Boolean = false,
     val isPaired: Boolean = false,
@@ -1033,12 +1034,14 @@ object CarStageBridge {
 
     fun attachCarSurface(context: Context, surface: Surface, width: Int, height: Int, dpi: Int) {
         val appCtx = context.applicationContext
+        com.aamaker.app.input.PhoneRotationStateGuard.captureBeforeCarSession(appCtx, "car_stage_surface")
         init(appCtx)
         acquireCompositorWakeLock(appCtx)
         val queuedFromPhone = _state.value.activePackage.orEmpty()
         // Start fresh on 50:50 dual app pickers unless user explicitly queued an app right before opening AA
         _state.update { st ->
             st.copy(
+                isCarSurfaceAttached = true,
                 activePackage = queuedFromPhone.ifBlank { null },
                 config = st.config.copy(
                     layoutPreset = StageLayoutPreset.SPLIT_50_50,
@@ -1091,6 +1094,134 @@ object CarStageBridge {
         splitCompositor.updateStableArea(stableArea)
     }
 
+    fun requestCompositorRedraw() {
+        splitCompositor.requestRedraw()
+    }
+
+    /**
+     * Handles raw MotionEvent from AAP Direct Stage mode (native multi-touch / drag / tap on head unit).
+     */
+    private var rawTouchStartX = 0f
+    private var rawTouchStartY = 0f
+    private var rawTouchLastX = 0f
+    private var rawTouchLastY = 0f
+    private var rawTouchDragged = false
+    private var rawTouchDirectInject = false
+    private var rawTouchIsSecondary = false
+
+    fun handleDirectMotionEvent(event: MotionEvent) {
+        val action = event.actionMasked
+        val x = event.x
+        val y = event.y
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                rawTouchStartX = x
+                rawTouchStartY = y
+                rawTouchLastX = x
+                rawTouchLastY = y
+                rawTouchDragged = false
+                rawTouchDirectInject = false
+
+                // Top-left control bar, seam handle, or in-surface app picker takes tap/drag handling
+                val hitTopLeft = splitCompositor.hitTestTopLeftControl(x, y) != null
+                val hitSeam = splitCompositor.hitTestSeamHandle(x, y)
+                val bounds = splitCompositor.currentBounds
+                val sec = bounds?.secondary
+                val isSec = bounds != null && sec != null && x >= sec.left
+                rawTouchIsSecondary = isSec
+                val pickerShowing = if (isSec) splitCompositor.showRightPicker else splitCompositor.showLeftPicker
+
+                if (hitSeam) {
+                    seamDragArmed = true
+                    splitCompositor.setDraggingSeam(true)
+                    return
+                }
+                if (hitTopLeft || pickerShowing) {
+                    return
+                }
+
+                val svc = shizukuService
+                if (svc != null) {
+                    rawTouchDirectInject = true
+                    val (mx, my) = if (isSec) {
+                        splitCompositor.mapTouchToSecondary(x, y)
+                    } else if (bounds != null) {
+                        splitCompositor.mapTouchToPrimary(x, y)
+                    } else {
+                        x to y
+                    }
+                    runCatching { svc.injectMotion(MotionEvent.ACTION_DOWN, mx, my, event.downTime, isSec) }
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                val dx = x - rawTouchLastX
+                val dy = y - rawTouchLastY
+                rawTouchLastX = x
+                rawTouchLastY = y
+                if (kotlin.math.hypot((x - rawTouchStartX).toDouble(), (y - rawTouchStartY).toDouble()) > 12.0) {
+                    rawTouchDragged = true
+                }
+
+                if (seamDragArmed) {
+                    splitCompositor.adjustRatioByDelta(dx)
+                    return
+                }
+
+                val pickerShowing = if (rawTouchIsSecondary) splitCompositor.showRightPicker else splitCompositor.showLeftPicker
+                if (pickerShowing && rawTouchDragged) {
+                    if (rawTouchIsSecondary) {
+                        splitCompositor.scrollRightPicker(-dy)
+                    } else {
+                        splitCompositor.scrollLeftPicker(-dy)
+                    }
+                    return
+                }
+
+                if (rawTouchDirectInject) {
+                    val svc = shizukuService ?: return
+                    val bounds = splitCompositor.currentBounds
+                    val (mx, my) = if (rawTouchIsSecondary) {
+                        splitCompositor.mapTouchToSecondary(x, y)
+                    } else if (bounds != null) {
+                        splitCompositor.mapTouchToPrimary(x, y)
+                    } else {
+                        x to y
+                    }
+                    runCatching { svc.injectMotion(MotionEvent.ACTION_MOVE, mx, my, event.downTime, rawTouchIsSecondary) }
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (seamDragArmed) {
+                    finishSeamDrag()
+                    return
+                }
+                if (rawTouchDirectInject) {
+                    rawTouchDirectInject = false
+                    val svc = shizukuService
+                    if (svc != null) {
+                        val bounds = splitCompositor.currentBounds
+                        val (mx, my) = if (rawTouchIsSecondary) {
+                            splitCompositor.mapTouchToSecondary(x, y)
+                        } else if (bounds != null) {
+                            splitCompositor.mapTouchToPrimary(x, y)
+                        } else {
+                            x to y
+                        }
+                        val upAction = if (action == MotionEvent.ACTION_CANCEL) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
+                        runCatching { svc.injectMotion(upAction, mx, my, event.downTime, rawTouchIsSecondary) }
+                    }
+                    return
+                }
+                if (action == MotionEvent.ACTION_UP && !rawTouchDragged) {
+                    injectTap(x, y)
+                }
+            }
+        }
+    }
+
     private fun scheduleViewportResizeSync(primaryVp: Rect, secondaryVp: Rect?) {
         pendingPrimaryVp = Rect(primaryVp)
         pendingSecondaryVp = secondaryVp?.let { Rect(it) }
@@ -1141,7 +1272,10 @@ object CarStageBridge {
         displayAttachedToCarSurface = false
         splitCompositor.stop()
         runCatching { shizukuService?.stopStageDisplay() }
-        _state.update { it.copy(activeDisplayId = -1, engineMode = "STOPPED") }
+        _state.update { it.copy(isCarSurfaceAttached = false, activeDisplayId = -1, engineMode = "STOPPED") }
+        appContext?.let { ctx ->
+            com.aamaker.app.input.PhoneRotationStateGuard.restoreAfterCarSession(ctx, "car_stage_surface")
+        }
         appendLog("Android Auto surface detached")
     }
 

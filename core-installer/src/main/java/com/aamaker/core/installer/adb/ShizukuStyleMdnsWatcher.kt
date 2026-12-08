@@ -193,8 +193,11 @@ class ShizukuStyleMdnsWatcher(
         }
 
         val matchedHost = findMatchingLocalAddress(addresses)
-        if (matchedHost != null || isPortListeningLocally("127.0.0.1", port)) {
-            val targetHost = if (isPortListeningLocally("127.0.0.1", port)) {
+        val loopbackReachable = isPortReachableOnLoopback(port) || isPortListeningLocally("127.0.0.1", port)
+        if (matchedHost != null || loopbackReachable) {
+            // Always prefer loopback `127.0.0.1` for local on-device Wireless ADB so an active VPN
+            // (`tun0`) or car Wi-Fi hotspot switch never intercepts or drops LAN IP traffic.
+            val targetHost = if (loopbackReachable) {
                 "127.0.0.1"
             } else {
                 matchedHost ?: "127.0.0.1"
@@ -203,6 +206,17 @@ class ShizukuStyleMdnsWatcher(
             mainHandler.post {
                 onPortFound(targetHost, port)
             }
+        }
+    }
+
+    private fun isPortReachableOnLoopback(port: Int): Boolean {
+        return try {
+            java.net.Socket().use { s ->
+                s.connect(InetSocketAddress("127.0.0.1", port), 250)
+                true
+            }
+        } catch (_: Throwable) {
+            false
         }
     }
 

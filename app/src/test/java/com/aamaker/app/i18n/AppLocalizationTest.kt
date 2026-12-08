@@ -131,6 +131,11 @@ class AppLocalizationTest {
                 add(s.statusSaveDownloadFailed)
                 add(s.statusExportedSuccess)
                 add(s.statusExportFailed)
+                add(s.otherShizukuAdbMenuTitle)
+                add(s.otherShizukuAdbMenuSubtitle)
+                add(s.openShizukuAppButton)
+                add(s.goToShizukuAdbSettingsButton)
+                add(s.shizukuAdbNotConnectedHint)
             }
 
             for (value in uiValues) {
@@ -235,6 +240,122 @@ class AppLocalizationTest {
                     assertFalse(
                         "Leaked Vietnamese characters in CarStage ${lang.code}: $csVal",
                         vietnameseExclusiveRegex.containsMatchIn(csVal)
+                    )
+                }
+            }
+
+            val aare = AareLocalization.of(lang)
+            val aareValues = listOf(
+                aare.menuTitle,
+                aare.menuSubtitle,
+                aare.screenTitle,
+                aare.screenSubtitle,
+                aare.modeSectionTitle,
+                aare.modeGoogleAaTitle,
+                aare.modeGoogleAaDesc,
+                aare.modeAareOsTitle,
+                aare.modeAareOsDesc,
+                aare.modeAareDirectStageTitle,
+                aare.modeAareDirectStageDesc,
+                aare.statusUsbInterceptLabel,
+                aare.statusProjectionLabel,
+                aare.autoFreezeTitle,
+                aare.wirelessToggleTitle,
+                aare.wirelessSectionTitle,
+                aare.wirelessPermissionsMissingDesc,
+                aare.allPhoneAppsToggleTitle,
+                aare.splitScreenToggleTitle,
+                aare.actionsSectionTitle,
+                aare.btnOpenAareSettings,
+                aare.btnPreviewCarScreen,
+                aare.btnGrantPermissionsShizuku,
+                aare.liveBannerDisconnectedHintAare,
+                aare.connectModeSimpleTitle,
+                aare.advancedSettingsTitle,
+                aare.advancedSettingsSubtitle,
+                aare.systemIntegrationSectionTitle,
+                aare.previewCarScreenDesc,
+                aare.shizukuPermissionTitle,
+                aare.shizukuPermissionGranted,
+                aare.shizukuPermissionNeeded,
+                aare.noCertificatesInstalled,
+                aare.certExpiryPrefix,
+                aare.certAutoUpdateTitle,
+                aare.certAutoUpdateDesc,
+                aare.certP12DialogTitle,
+                aare.btnConfirmImport,
+                aare.btnCancel,
+                aare.msgPermissionsVerifiedFormat(6),
+                aare.categoryConnectionDeduplicatedSubtitle,
+                aare.categoryAdvancedTitle,
+                aare.categoryAdvancedDeduplicatedSubtitle,
+                aare.btnPreviewShort,
+                aare.btnGrantShort,
+                aare.btnFreezeShort,
+                aare.btnEnableShort,
+                aare.statusUsbActiveShort,
+                aare.statusUsbInactiveShort,
+                aare.statusUsbActiveDetail,
+                aare.statusUsbInactiveDetail,
+                aare.hostCustomizationCleanTitle,
+                aare.certCategoryTitle,
+                aare.certCategorySubtitleReady,
+                aare.certCategorySubtitleMissing,
+                aare.embeddedAareSettingsDesc,
+                aare.splitShortcutsRowTitle,
+                aare.splitShortcutsRowDesc,
+                aare.btnManageShort,
+                aare.stopAudioOnDisconnectTitle,
+                aare.stopAudioOnDisconnectDesc,
+                aare.vpnDetectedBypassReadyTitle,
+                aare.vpnDetectedBypassReadyDesc,
+                aare.vpnDetectedActionNeededTitle,
+                aare.vpnDetectedActionNeededDesc,
+                aare.btnOpenVpnSettings
+            )
+            for (aareVal in aareValues) {
+                assertTrue("Blank CAR OS string in ${lang.code}", aareVal.isNotBlank())
+                assertFalse("Unrenamed AARE string in ${lang.code}: $aareVal", aareVal.contains("AARE"))
+                if (lang != AppLanguage.VI) {
+                    assertFalse(
+                        "Leaked Vietnamese characters in CAR OS ${lang.code}: $aareVal",
+                        vietnameseExclusiveRegex.containsMatchIn(aareVal)
+                    )
+                }
+            }
+
+            val about = AboutLocalization.of(lang)
+            val aboutValues = listOf(
+                about.navOther,
+                about.generalSectionTitle,
+                about.aboutTooltip,
+                about.dialogTitle,
+                about.shortDescription,
+                about.versionLabel,
+                about.developerSectionTitle,
+                about.developerLabel,
+                about.githubProjectLabel,
+                about.openInBrowserTooltip,
+                about.updateSectionTitle,
+                about.checkUpdateButton,
+                about.checkingUpdate,
+                about.upToDateFormat,
+                about.updateAvailableFormat,
+                about.releaseNotesLabel,
+                about.downloadApkButton,
+                about.openReleaseButton,
+                about.retryButton,
+                about.noReleasesFound,
+                about.updateCheckFailedFormat,
+                about.openSourceSectionTitle,
+                about.closeButton
+            )
+            for (aboutVal in aboutValues) {
+                assertTrue("Blank About string in ${lang.code}", aboutVal.isNotBlank())
+                if (lang != AppLanguage.VI) {
+                    assertFalse(
+                        "Leaked Vietnamese characters in About ${lang.code}: $aboutVal",
+                        vietnameseExclusiveRegex.containsMatchIn(aboutVal)
                     )
                 }
             }

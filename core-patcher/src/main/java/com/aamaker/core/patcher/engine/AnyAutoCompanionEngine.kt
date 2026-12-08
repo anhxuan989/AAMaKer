@@ -109,6 +109,21 @@ class AnyAutoCompanionEngine(
                 setAndroidStringAttr(metaElem, "value", ATTR_VALUE, targetActivityName)
             }
 
+            // 3.05 Nhúng secret token cho cầu nối IPC tới AAMaKer (hỗ trợ khôi phục xoay màn hình / độ sáng)
+            val bridgeToken = com.aamaker.core.patcher.security.BridgeAuthManager.getOrCreateBridgeToken(context)
+            var bridgeMetaFound = false
+            appElement.getElements { it.name == "meta-data" }.forEach { meta ->
+                if (meta.searchAttributeByResourceId(ATTR_NAME)?.valueAsString == com.aamaker.core.patcher.security.BridgeAuthManager.META_BRIDGE_TOKEN) {
+                    setAndroidStringAttr(meta, "value", ATTR_VALUE, bridgeToken)
+                    bridgeMetaFound = true
+                }
+            }
+            if (!bridgeMetaFound) {
+                val bridgeElem = appElement.createChildElement("meta-data")
+                setAndroidStringAttr(bridgeElem, "name", ATTR_NAME, com.aamaker.core.patcher.security.BridgeAuthManager.META_BRIDGE_TOKEN)
+                setAndroidStringAttr(bridgeElem, "value", ATTR_VALUE, bridgeToken)
+            }
+
             // 3.1 Cấu hình chuyên biệt: assets/anyauto_target.json
             val targetConfigJson = org.json.JSONObject().apply {
                 put("targetPackage", originalPkg)

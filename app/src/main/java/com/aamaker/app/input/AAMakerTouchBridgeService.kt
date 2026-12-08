@@ -251,22 +251,32 @@ object AAMakerCentralBridgeExecutor {
             sb.append("settings put system screen_brightness $safeBrightness >/dev/null 2>&1; ")
             sb.append("settings put system screen_brightness_mode $safeMode >/dev/null 2>&1")
             if (restoreAutoRotate in 0..1) {
-                sb.append("; settings put system accelerometer_rotation $restoreAutoRotate >/dev/null 2>&1")
-                if (restoreAutoRotate == 0 && restoreUserRotation in 0..3) {
-                    sb.append("; settings put system user_rotation $restoreUserRotation >/dev/null 2>&1")
-                }
+                sb.append("; ").append(buildRestoreRotationShellCmd(restoreAutoRotate, restoreUserRotation))
             }
             runPrivilegedShellCommand(sb.toString())
         }
     }
 
-    fun executeRestorePhoneRotation(autoRotate: Int, userRotation: Int) {
-        if (autoRotate !in 0..1) return
-        val sb = StringBuilder("settings put system accelerometer_rotation $autoRotate >/dev/null 2>&1")
-        if (autoRotate == 0 && userRotation in 0..3) {
-            sb.append("; settings put system user_rotation $userRotation >/dev/null 2>&1")
+    fun executeRestorePhoneRotation(autoRotate: Int, userRotation: Int, context: Context? = appContextRef) {
+        if (context != null && appContextRef == null) {
+            appContextRef = context.applicationContext
         }
-        runPrivilegedShellCommand(sb.toString())
+        if (autoRotate !in 0..1) return
+        runPrivilegedShellCommand(buildRestoreRotationShellCmd(autoRotate, userRotation))
+    }
+
+    private fun buildRestoreRotationShellCmd(autoRotate: Int, userRotation: Int): String {
+        val sb = StringBuilder()
+        if (autoRotate == 0) {
+            val safeRot = if (userRotation in 0..3) userRotation else 0
+            sb.append("settings put system accelerometer_rotation 0 >/dev/null 2>&1; ")
+            sb.append("settings put system user_rotation $safeRot >/dev/null 2>&1; ")
+            sb.append("wm user-rotation -d 0 lock $safeRot >/dev/null 2>&1 || wm user-rotation lock $safeRot >/dev/null 2>&1")
+        } else {
+            sb.append("settings put system accelerometer_rotation 1 >/dev/null 2>&1; ")
+            sb.append("wm user-rotation -d 0 free >/dev/null 2>&1 || wm user-rotation free >/dev/null 2>&1")
+        }
+        return sb.toString()
     }
 
     private fun isValidVirtualDisplayForSender(

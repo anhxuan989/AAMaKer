@@ -62,6 +62,32 @@ class LocalAdbConnectionManager private constructor(
         val (pk, cert) = loadOrGenerateAdbKeyPair(appContext)
         privateKey = pk
         certificate = cert
+        lastConnectedPort = loadCachedConnectPort()
+    }
+
+    private fun adbPrefs() =
+        appContext.getSharedPreferences("aamaker_local_adb_cache", Context.MODE_PRIVATE)
+
+    private fun loadCachedConnectPort(): Int =
+        adbPrefs().getInt("last_connect_port", -1)
+
+    private fun saveCachedConnectPort(port: Int) {
+        if (port in 1..65535) {
+            adbPrefs().edit().putInt("last_connect_port", port).apply()
+        }
+    }
+
+    private fun normalizeLocalHost(host: String): String {
+        val clean = host.trim()
+        if (clean.isEmpty() || clean == "localhost" || clean == "::1") return "127.0.0.1"
+        if (clean == "127.0.0.1") return "127.0.0.1"
+        // If `host` belongs to one of this phone's own network interfaces (e.g. wlan0 192.168.x.x),
+        // route via `127.0.0.1` instead so an active VPN (`tun0`) or car Wi-Fi switch cannot hijack it.
+        val isOwnInterfaceIp = runCatching {
+            val addr = java.net.InetAddress.getByName(clean)
+            addr.isLoopbackAddress || java.net.NetworkInterface.getByInetAddress(addr) != null
+        }.getOrDefault(false)
+        return if (isOwnInterfaceIp) "127.0.0.1" else clean
     }
 
     override fun getPrivateKey(): PrivateKey = privateKey
@@ -83,18 +109,19 @@ class LocalAdbConnectionManager private constructor(
 
     @Synchronized
     fun pairWithCode(host: String, port: Int, pairingCode: String): Result<Boolean> {
-        val cleanHost = host.ifBlank { "127.0.0.1" }
+        val cleanHost = normalizeLocalHost(host)
         val cleanCode = pairingCode.trim()
         if (port <= 0 || cleanCode.length < 6) {
             return Result.failure(IllegalArgumentException("Invalid pairing port or 6-digit code"))
         }
         return try {
-            val ok = pair(cleanHost, port, cleanCode)
+            val ok = runCatching { pair("127.0.0.1", port, cleanCode) }.getOrDefault(false) ||
+                (cleanHost != "127.0.0.1" && pair(cleanHost, port, cleanCode))
             if (ok) {
                 markPaired()
                 Result.success(true)
             } else {
-                Result.failure(IllegalStateException("ADB SPAKE2 pairing rejected by daemon on $cleanHost:$port"))
+                Result.failure(IllegalStateException("ADB SPAKE2 pairing rejected by daemon on 127.0.0.1:$port"))
             }
         } catch (t: Throwable) {
             Result.failure(t)
@@ -119,44 +146,77 @@ class LocalAdbConnectionManager private constructor(
                 markPaired()
                 return Result.success(lastConnectedPort.takeIf { it > 0 } ?: port)
             }
-            val targetHost = host.ifBlank { "127.0.0.1" }
+            val targetHost = normalizeLocalHost(host)
+            val candidatePorts = linkedSetOf<Int>().apply {
+                if (port > 0) add(port)
+                val cached = loadCachedConnectPort()
+                if (cached > 0) add(cached)
+            }
 
-            // 1. If a valid port is known, try connecting directly first
-            if (port > 0) {
-                val directOk = runCatching { connect(targetHost, port) }.getOrDefault(false)
-                if (directOk && isConnected) {
-                    lastConnectedHost = targetHost
-                    lastConnectedPort = port
+            // 1. Try known/cached connect ports on loopback `127.0.0.1` first (instant & immune to VPN multicast/tun0 blocks)
+            for (candidatePort in candidatePorts) {
+                val loopOk = runCatching { connect("127.0.0.1", candidatePort) }.getOrDefault(false)
+                if (loopOk && isConnected) {
+                    lastConnectedHost = "127.0.0.1"
+                    lastConnectedPort = candidatePort
+                    saveCachedConnectPort(candidatePort)
                     markPaired()
-                    return Result.success(port)
+                    return Result.success(candidatePort)
+                }
+                if (targetHost != "127.0.0.1") {
+                    val directOk = runCatching { connect(targetHost, candidatePort) }.getOrDefault(false)
+                    if (directOk && isConnected) {
+                        lastConnectedHost = targetHost
+                        lastConnectedPort = candidatePort
+                        saveCachedConnectPort(candidatePort)
+                        markPaired()
+                        return Result.success(candidatePort)
+                    }
                 }
             }
 
-            // 2. On Android 11+ (API 30+), use autoConnect / connectTls via mDNS discovery
+            // 2. On Android 11+ (API 30+), use mDNS discovery and connect strictly via `127.0.0.1` first
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val discoveredPort = discoverConnectPortBlocking(autoDiscoverTimeoutMs)
                 if (discoveredPort > 0) {
-                    val mdnsOk = connect(targetHost, discoveredPort)
-                    if (mdnsOk && isConnected) {
-                        lastConnectedHost = targetHost
+                    val mdnsLoopOk = runCatching { connect("127.0.0.1", discoveredPort) }.getOrDefault(false)
+                    if (mdnsLoopOk && isConnected) {
+                        lastConnectedHost = "127.0.0.1"
                         lastConnectedPort = discoveredPort
+                        saveCachedConnectPort(discoveredPort)
                         markPaired()
                         return Result.success(discoveredPort)
+                    }
+                    if (targetHost != "127.0.0.1") {
+                        val mdnsOk = runCatching { connect(targetHost, discoveredPort) }.getOrDefault(false)
+                        if (mdnsOk && isConnected) {
+                            lastConnectedHost = targetHost
+                            lastConnectedPort = discoveredPort
+                            saveCachedConnectPort(discoveredPort)
+                            markPaired()
+                            return Result.success(discoveredPort)
+                        }
                     }
                 }
                 val autoOk = runCatching { autoConnect(appContext, autoDiscoverTimeoutMs) }.getOrDefault(false)
                 if (autoOk && isConnected) {
-                    lastConnectedHost = hostAddress ?: targetHost
+                    lastConnectedHost = normalizeLocalHost(hostAddress ?: "127.0.0.1")
+                    if (discoveredPort > 0) {
+                        lastConnectedPort = discoveredPort
+                        saveCachedConnectPort(discoveredPort)
+                    }
                     markPaired()
                     return Result.success(lastConnectedPort.takeIf { it > 0 } ?: discoveredPort.coerceAtLeast(5555))
                 }
             }
 
-            // 3. Fallback to standard TCP port 5555
-            val tcpOk = runCatching { connect(targetHost, 5555) }.getOrDefault(false)
+            // 3. Fallback to standard TCP port 5555 on loopback
+            val tcpOk = runCatching { connect("127.0.0.1", 5555) }.getOrDefault(false) ||
+                (targetHost != "127.0.0.1" && runCatching { connect(targetHost, 5555) }.getOrDefault(false))
             if (tcpOk && isConnected) {
-                lastConnectedHost = targetHost
+                lastConnectedHost = "127.0.0.1"
                 lastConnectedPort = 5555
+                saveCachedConnectPort(5555)
                 markPaired()
                 return Result.success(5555)
             }

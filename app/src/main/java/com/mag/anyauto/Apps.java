@@ -51,13 +51,35 @@ public final class Apps {
         return out;
     }
 
-    /** Only launchable apps explicitly selected by the user, sorted by name. */
+    /** Only launchable apps explicitly selected by the user, with pinned apps sorted first, then by name. */
     public static List<App> chosen(Context c) {
         Set<String> want = Prefs.carApps(c);
         if (want.isEmpty()) return Collections.emptyList();
+        String pinnedRaw = c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("pinned_apps", null);
+        List<String> pinnedOrder = new ArrayList<>();
+        if (pinnedRaw != null && !pinnedRaw.isEmpty()) {
+            for (String line : pinnedRaw.split("\n")) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) continue;
+                int colon = trimmed.indexOf(':');
+                String pkg = colon >= 0 ? trimmed.substring(colon + 1) : trimmed;
+                if (!pinnedOrder.contains(pkg)) pinnedOrder.add(pkg);
+            }
+        }
         List<App> out = new ArrayList<>();
         for (App a : launchable(c)) {
             if (want.contains(a.component.flattenToString())) out.add(a);
+        }
+        if (!pinnedOrder.isEmpty()) {
+            Collator col = Collator.getInstance();
+            Collections.sort(out, (a, b) -> {
+                int ia = pinnedOrder.indexOf(a.component.getPackageName());
+                int ib = pinnedOrder.indexOf(b.component.getPackageName());
+                int ra = ia >= 0 ? ia : Integer.MAX_VALUE;
+                int rb = ib >= 0 ? ib : Integer.MAX_VALUE;
+                if (ra != rb) return Integer.compare(ra, rb);
+                return col.compare(a.label, b.label);
+            });
         }
         return out;
     }

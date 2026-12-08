@@ -205,6 +205,66 @@ data class AppStrings(
     val statusExportedSuccess: String,
     val statusExportFailed: String
 ) {
+    val filterPinnedChip: String
+        get() = when (language) {
+            AppLanguage.EN -> "Pinned"
+            AppLanguage.VI -> "Đã ghim"
+            AppLanguage.ZH -> "已置顶"
+            AppLanguage.ES -> "Fijadas"
+            AppLanguage.HI -> "पिन किए गए"
+            AppLanguage.AR -> "المثبّتة"
+            AppLanguage.PT -> "Fixados"
+            AppLanguage.RU -> "Закреплённые"
+            AppLanguage.JA -> "ピン留め"
+            AppLanguage.DE -> "Angepinnt"
+            AppLanguage.FR -> "Épinglées"
+        }
+
+    val badgePinnedApp: String
+        get() = when (language) {
+            AppLanguage.EN -> "Pinned"
+            AppLanguage.VI -> "Đã ghim"
+            AppLanguage.ZH -> "置顶"
+            AppLanguage.ES -> "Fijada"
+            AppLanguage.HI -> "पिन"
+            AppLanguage.AR -> "مثبّت"
+            AppLanguage.PT -> "Fixado"
+            AppLanguage.RU -> "Закреплено"
+            AppLanguage.JA -> "固定"
+            AppLanguage.DE -> "Angepinnt"
+            AppLanguage.FR -> "Épinglée"
+        }
+
+    val pinAppAction: String
+        get() = when (language) {
+            AppLanguage.EN -> "Pin to top"
+            AppLanguage.VI -> "Ghim lên đầu"
+            AppLanguage.ZH -> "置顶应用"
+            AppLanguage.ES -> "Fijar arriba"
+            AppLanguage.HI -> "शीर्ष पर पिन करें"
+            AppLanguage.AR -> "تثبيت في الأعلى"
+            AppLanguage.PT -> "Fixar no topo"
+            AppLanguage.RU -> "Закрепить наверху"
+            AppLanguage.JA -> "先頭にピン留め"
+            AppLanguage.DE -> "Oben anpinnen"
+            AppLanguage.FR -> "Épingler en haut"
+        }
+
+    val unpinAppAction: String
+        get() = when (language) {
+            AppLanguage.EN -> "Unpin app"
+            AppLanguage.VI -> "Bỏ ghim"
+            AppLanguage.ZH -> "取消置顶"
+            AppLanguage.ES -> "Desfijar app"
+            AppLanguage.HI -> "अनपिन करें"
+            AppLanguage.AR -> "إلغاء التثبيت"
+            AppLanguage.PT -> "Desafixar app"
+            AppLanguage.RU -> "Открепить"
+            AppLanguage.JA -> "ピン留め解除"
+            AppLanguage.DE -> "Lösen"
+            AppLanguage.FR -> "Désépingler"
+        }
+
     val aaLauncherButtonTitle: String
         get() = when (language) {
             AppLanguage.EN -> "Android Auto All-App Launcher"
@@ -367,6 +427,21 @@ data class AppStrings(
             AppLanguage.JA -> "起動中"
             AppLanguage.DE -> "Offen"
             AppLanguage.FR -> "Ouverte"
+        }
+
+    val aaLauncherSearchNoItemsMessage: String
+        get() = when (language) {
+            AppLanguage.EN -> "No matching apps"
+            AppLanguage.VI -> "Không tìm thấy ứng dụng phù hợp"
+            AppLanguage.ZH -> "未找到匹配的应用"
+            AppLanguage.ES -> "No se encontraron apps"
+            AppLanguage.HI -> "कोई मेल खाता ऐप नहीं मिला"
+            AppLanguage.AR -> "لا توجد تطبيقات مطابقة"
+            AppLanguage.PT -> "Nenhum app correspondente"
+            AppLanguage.RU -> "Подходящие приложения не найдены"
+            AppLanguage.JA -> "一致するアプリがありません"
+            AppLanguage.DE -> "Keine passenden Apps gefunden"
+            AppLanguage.FR -> "Aucune app correspondante"
         }
 
     val aaLauncherCarEmptyMessage: String
@@ -729,6 +804,126 @@ data class AppStrings(
             AppLanguage.FR -> "Installation de l'APK patché..."
         }
 
+    val changeTargetAppButton: String
+        get() = when (language) {
+            AppLanguage.EN -> "Change"
+            AppLanguage.VI -> "Đổi app"
+            AppLanguage.ZH -> "更换"
+            AppLanguage.ES -> "Cambiar"
+            AppLanguage.HI -> "बदलें"
+            AppLanguage.AR -> "تغيير"
+            AppLanguage.PT -> "Trocar"
+            AppLanguage.RU -> "Сменить"
+            AppLanguage.JA -> "変更"
+            AppLanguage.DE -> "Ändern"
+            AppLanguage.FR -> "Changer"
+        }
+
+    val otherShizukuAdbMenuTitle: String
+        get() = when (language) {
+            AppLanguage.EN -> "Shizuku & Local ADB Connection"
+            AppLanguage.VI -> "Kết nối Shizuku & Local ADB"
+            AppLanguage.ZH -> "Shizuku 与本地 ADB 连接"
+            AppLanguage.ES -> "Conexión Shizuku y ADB Local"
+            AppLanguage.HI -> "Shizuku और लोकल ADB कनेक्शन"
+            AppLanguage.AR -> "اتصال Shizuku و ADB المحلي"
+            AppLanguage.PT -> "Conexão Shizuku e ADB Local"
+            AppLanguage.RU -> "Подключение Shizuku и локального ADB"
+            AppLanguage.JA -> "Shizuku とローカル ADB 接続"
+            AppLanguage.DE -> "Shizuku- & Lokale ADB-Verbindung"
+            AppLanguage.FR -> "Connexion Shizuku et ADB local"
+        }
+
+    val otherShizukuAdbMenuSubtitle: String
+        get() = when (language) {
+            AppLanguage.EN -> "Pair Wireless ADB, authorize Shizuku & grant system permissions"
+            AppLanguage.VI -> "Ghép nối ADB không dây, cấp quyền Shizuku & quyền hệ thống cho toàn ứng dụng"
+            AppLanguage.ZH -> "无线 ADB 配对、授权 Shizuku 及全局系统权限管理"
+            AppLanguage.ES -> "Vincular ADB inalámbrico, autorizar Shizuku y permisos del sistema"
+            AppLanguage.HI -> "वायरलेस ADB पेयरिंग, Shizuku और सिस्टम अनुमतियाँ"
+            AppLanguage.AR -> "إقران ADB اللاسلكي وتفويض Shizuku وأذونات النظام"
+            AppLanguage.PT -> "Parear ADB sem fio, autorizar Shizuku e permissões do sistema"
+            AppLanguage.RU -> "Сопряжение Wireless ADB, доступ Shizuku и системные разрешения"
+            AppLanguage.JA -> "ワイヤレス ADB ペアリング、Shizuku 許可およびシステム権限管理"
+            AppLanguage.DE -> "WLAN-ADB koppeln, Shizuku autorisieren & Systemberechtigungen"
+            AppLanguage.FR -> "Associer ADB sans fil, autoriser Shizuku et permissions système"
+        }
+
+    val openShizukuAppButton: String
+        get() = when (language) {
+            AppLanguage.EN -> "Open Shizuku"
+            AppLanguage.VI -> "Mở ứng dụng Shizuku"
+            AppLanguage.ZH -> "打开 Shizuku 应用"
+            AppLanguage.ES -> "Abrir Shizuku"
+            AppLanguage.HI -> "Shizuku ऐप खोलें"
+            AppLanguage.AR -> "فتح تطبيق Shizuku"
+            AppLanguage.PT -> "Abrir Shizuku"
+            AppLanguage.RU -> "Открыть Shizuku"
+            AppLanguage.JA -> "Shizuku アプリを開く"
+            AppLanguage.DE -> "Shizuku öffnen"
+            AppLanguage.FR -> "Ouvrir Shizuku"
+        }
+
+    val goToShizukuAdbSettingsButton: String
+        get() = when (language) {
+            AppLanguage.EN -> "Configure in Other Settings"
+            AppLanguage.VI -> "Thiết lập trong Cài đặt khác"
+            AppLanguage.ZH -> "前往“其他”设置连接"
+            AppLanguage.ES -> "Configurar en Otros ajustes"
+            AppLanguage.HI -> "अन्य सेटिंग्स में कॉन्फ़िगर करें"
+            AppLanguage.AR -> "الإعداد في الإعدادات الأخرى"
+            AppLanguage.PT -> "Configurar em Outras configurações"
+            AppLanguage.RU -> "Настроить в разделе «Другое»"
+            AppLanguage.JA -> "「その他」設定で構成"
+            AppLanguage.DE -> "In Sonstiges konfigurieren"
+            AppLanguage.FR -> "Configurer dans Autres paramètres"
+        }
+
+    val shizukuAdbNotConnectedHint: String
+        get() = when (language) {
+            AppLanguage.EN -> "Shizuku / Local ADB is not connected. Open Other Settings > Shizuku & Local ADB Connection to set up."
+            AppLanguage.VI -> "Chưa kết nối Shizuku / Local ADB. Mở mục Khác > Kết nối Shizuku & Local ADB để thiết lập."
+            AppLanguage.ZH -> "尚未连接 Shizuku / 本地 ADB。请前往“其他 > Shizuku 与本地 ADB 连接”进行设置。"
+            AppLanguage.ES -> "Shizuku / ADB local no conectado. Abre Otros > Conexión Shizuku y ADB Local para configurar."
+            AppLanguage.HI -> "Shizuku / लोकल ADB कनेक्ट नहीं है। सेटअप के लिए अन्य > Shizuku और लोकल ADB कनेक्शन खोलें।"
+            AppLanguage.AR -> "لم يتم اتصال Shizuku / ADB المحلي. افتح أخرى > اتصال Shizuku و ADB المحلي للإعداد."
+            AppLanguage.PT -> "Shizuku / ADB Local não conectado. Abra Outros > Conexão Shizuku e ADB Local para configurar."
+            AppLanguage.RU -> "Shizuku / локальный ADB не подключен. Откройте «Другое > Подключение Shizuku и локального ADB»."
+            AppLanguage.JA -> "Shizuku / ローカル ADB が未接続です。「その他 > Shizuku とローカル ADB 接続」で設定してください。"
+            AppLanguage.DE -> "Shizuku / Lokales ADB nicht verbunden. Unter Sonstiges > Shizuku- & Lokale ADB-Verbindung einrichten."
+            AppLanguage.FR -> "Shizuku / ADB local non connecté. Ouvrez Autres > Connexion Shizuku et ADB local pour configurer."
+        }
+
+    val appsTabHeaderTitle: String
+        get() = when (language) {
+            AppLanguage.EN -> "Patch AA (APK Patcher & Installer)"
+            AppLanguage.VI -> "Patch AA (Patch & Cài đặt APK)"
+            AppLanguage.ZH -> "Patch AA（APK 修补与安装）"
+            AppLanguage.ES -> "Patch AA (Parcheo e instalación APK)"
+            AppLanguage.HI -> "Patch AA (APK पैचर और इंस्टॉलर)"
+            AppLanguage.AR -> "Patch AA (تعديل وتثبيت APK)"
+            AppLanguage.PT -> "Patch AA (Patch e Instalação APK)"
+            AppLanguage.RU -> "Patch AA (Патчер и установка APK)"
+            AppLanguage.JA -> "Patch AA（APK パッチ＆インストール）"
+            AppLanguage.DE -> "Patch AA (APK-Patcher & Installer)"
+            AppLanguage.FR -> "Patch AA (Patch & Installation APK)"
+        }
+
+    val appsTabHeaderSubtitle: String
+        get() = when (language) {
+            AppLanguage.EN -> "Patch regular or existing Android Auto apps, or install original APKs with Google Play source to unlock them on your car screen."
+            AppLanguage.VI -> "Patch ứng dụng thường sang Android Auto, mở khóa app AA sẵn có hoặc cài đặt APK gốc gán nguồn Google Play để hiển thị trên màn hình xe."
+            AppLanguage.ZH -> "将普通应用修补支持 Android Auto、解锁已有车载应用，或以 Google Play 来源直接安装原版 APK 以在车机显示。"
+            AppLanguage.ES -> "Parchea cualquier app para Android Auto, desbloquea apps AA existentes o instala APKs originales como origen Google Play para la pantalla del coche."
+            AppLanguage.HI -> "सामान्य या मौजूदा Android Auto ऐप्स को पैच करें, या कार स्क्रीन पर अनलॉक करने के लिए Google Play स्रोत के साथ मूल APK इंस्टॉल करें।"
+            AppLanguage.AR -> "عدّل التطبيقات العادية لتعمل على Android Auto أو افتح قيود تطبيقات السيارة أو ثبّت ملفات APK الأصلية بمصدر Google Play لعرضها في السيارة."
+            AppLanguage.PT -> "Aplique patch em qualquer app para Android Auto, desbloqueie apps AA existentes ou instale APKs originais com origem Google Play na tela do carro."
+            AppLanguage.RU -> "Патчите обычные или готовые приложения Android Auto либо устанавливайте оригинальные APK с источником Google Play для экрана авто."
+            AppLanguage.JA -> "通常アプリの Android Auto 対応パッチ、既存 AA アプリの制限解除、または Google Play 提供元での元の APK インストールを行います。"
+            AppLanguage.DE -> "Patche normale oder vorhandene Android-Auto-Apps oder installiere Original-APKs mit Google-Play-Quelle für das Fahrzeugdisplay."
+            AppLanguage.FR -> "Patchez vos applications pour Android Auto, débloquez les apps AA existantes ou installez des APK originaux avec source Google Play pour l'écran auto."
+        }
+
     fun categoryName(category: CarAppCategory): String = when (category) {
         CarAppCategory.NAVIGATION -> categoryNavigation
         CarAppCategory.IOT -> categoryIot
@@ -860,7 +1055,7 @@ object AppTranslations {
         refreshTooltip = "Refresh",
         languageDialogTitle = "Language",
         closeButton = "Close",
-        navSelectApp = "Apps",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Patch & Install",
         navEnvironment = "Environment",
         bannerExternalTitle = "Import APK / APKS / XAPK",
@@ -961,7 +1156,7 @@ object AppTranslations {
         refreshTooltip = "Làm mới",
         languageDialogTitle = "Ngôn ngữ",
         closeButton = "Đóng",
-        navSelectApp = "Ứng dụng",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Patch & Cài",
         navEnvironment = "Môi trường",
         bannerExternalTitle = "Nhập file APK / APKS / XAPK",
@@ -1062,7 +1257,7 @@ object AppTranslations {
         refreshTooltip = "刷新",
         languageDialogTitle = "选择语言",
         closeButton = "关闭",
-        navSelectApp = "应用",
+        navSelectApp = "Patch AA",
         navPatchInstall = "修补安装",
         navEnvironment = "环境状态",
         bannerExternalTitle = "导入 APK / APKS / XAPK",
@@ -1163,7 +1358,7 @@ object AppTranslations {
         refreshTooltip = "Actualizar",
         languageDialogTitle = "Idioma",
         closeButton = "Cerrar",
-        navSelectApp = "Apps",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Parchear",
         navEnvironment = "Entorno",
         bannerExternalTitle = "Importar APK / APKS / XAPK",
@@ -1264,7 +1459,7 @@ object AppTranslations {
         refreshTooltip = "रीफ़्रेश",
         languageDialogTitle = "भाषा",
         closeButton = "बंद करें",
-        navSelectApp = "ऐप्स",
+        navSelectApp = "Patch AA",
         navPatchInstall = "पैच और इंस्टॉल",
         navEnvironment = "वातावरण",
         bannerExternalTitle = "APK / APKS / XAPK आयात करें",
@@ -1365,7 +1560,7 @@ object AppTranslations {
         refreshTooltip = "تحديث",
         languageDialogTitle = "اللغة",
         closeButton = "إغلاق",
-        navSelectApp = "التطبيقات",
+        navSelectApp = "Patch AA",
         navPatchInstall = "تعديل وتثبيت",
         navEnvironment = "البيئة",
         bannerExternalTitle = "استيراد APK / APKS / XAPK",
@@ -1466,7 +1661,7 @@ object AppTranslations {
         refreshTooltip = "Atualizar",
         languageDialogTitle = "Idioma",
         closeButton = "Fechar",
-        navSelectApp = "Apps",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Patch e Instalar",
         navEnvironment = "Ambiente",
         bannerExternalTitle = "Importar APK / APKS / XAPK",
@@ -1567,7 +1762,7 @@ object AppTranslations {
         refreshTooltip = "Обновить",
         languageDialogTitle = "Язык",
         closeButton = "Закрыть",
-        navSelectApp = "Приложения",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Патч",
         navEnvironment = "Система",
         bannerExternalTitle = "Импорт APK / APKS / XAPK",
@@ -1668,7 +1863,7 @@ object AppTranslations {
         refreshTooltip = "更新",
         languageDialogTitle = "言語",
         closeButton = "閉じる",
-        navSelectApp = "アプリ",
+        navSelectApp = "Patch AA",
         navPatchInstall = "パッチ導入",
         navEnvironment = "環境診断",
         bannerExternalTitle = "APK / APKS / XAPK を読み込む",
@@ -1769,7 +1964,7 @@ object AppTranslations {
         refreshTooltip = "Aktualisieren",
         languageDialogTitle = "Sprache",
         closeButton = "Schließen",
-        navSelectApp = "Apps",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Patchen",
         navEnvironment = "System",
         bannerExternalTitle = "APK / APKS / XAPK importieren",
@@ -1870,7 +2065,7 @@ object AppTranslations {
         refreshTooltip = "Actualiser",
         languageDialogTitle = "Langue",
         closeButton = "Fermer",
-        navSelectApp = "Apps",
+        navSelectApp = "Patch AA",
         navPatchInstall = "Patcher",
         navEnvironment = "Système",
         bannerExternalTitle = "Importer APK / APKS / XAPK",

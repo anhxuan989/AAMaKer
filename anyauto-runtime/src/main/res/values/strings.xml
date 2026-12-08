@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AnyAuto</string>
+    <string name="apps_title">Apps</string>
+    <string name="app_open_label">Open</string>
+    <string name="search_apps_hint">Search apps…</string>
+    <string name="search_no_items">No matching apps</string>
 </resources>

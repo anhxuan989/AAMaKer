@@ -29,6 +29,7 @@ public final class AnySession extends Session {
     @Override
     public Screen onCreateScreen(@NonNull Intent intent) {
         CarContext c = getCarContext();
+        CompanionRotationGuard.captureBeforeCarSession(c.getApplicationContext());
         Shell.init(c);
         mirror = new Mirror(c, () -> {
             if (screen != null) screen.invalidate();
@@ -38,6 +39,7 @@ public final class AnySession extends Session {
             @Override
             public void onDestroy(@NonNull LifecycleOwner owner) {
                 mirror.release();
+                CompanionRotationGuard.restoreAfterCarSession(c.getApplicationContext(), false);
             }
         });
         TargetAppConfig.Info dedicated = TargetAppConfig.get(c);

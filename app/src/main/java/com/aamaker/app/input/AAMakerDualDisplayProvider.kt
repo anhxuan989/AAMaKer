@@ -41,7 +41,18 @@ import kotlin.math.roundToInt
  */
 class AAMakerDualDisplayProvider : ContentProvider() {
 
-    override fun onCreate(): Boolean = true
+    override fun onCreate(): Boolean {
+        val appCtx = context?.applicationContext
+        if (appCtx != null) {
+            AAMakerCentralBridgeExecutor.setContext(appCtx)
+            Handler(Looper.getMainLooper()).post {
+                runCatching {
+                    com.aamaker.app.aare.CarConnectionModeManager.init(appCtx)
+                }
+            }
+        }
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val ctx = context?.applicationContext ?: return null
@@ -93,6 +104,7 @@ class AAMakerDualDisplayProvider : ContentProvider() {
             METHOD_INJECT_SECONDARY_KEY -> handleInjectSecondaryKey(ctx, verifiedCallerPkg, extras)
             METHOD_LIST_LAUNCHABLE_APPS -> handleListLaunchableApps(ctx, verifiedCallerPkg)
             METHOD_SET_PHONE_BRIGHTNESS -> handleSetPhoneBrightness(ctx, extras)
+            METHOD_RESTORE_PHONE_ROTATION -> handleRestorePhoneRotation(ctx, extras)
             else -> null
         }
     }
@@ -431,6 +443,15 @@ class AAMakerDualDisplayProvider : ContentProvider() {
         }
     }
 
+    private fun handleRestorePhoneRotation(context: Context, extras: Bundle?): Bundle {
+        val autoRotate = extras?.getInt("restore_auto_rotate", -1) ?: -1
+        val userRotation = extras?.getInt("restore_user_rotation", -1) ?: -1
+        if (autoRotate in 0..1) {
+            AAMakerCentralBridgeExecutor.executeRestorePhoneRotation(autoRotate, userRotation, context)
+        }
+        return Bundle().apply { putBoolean("ok", true) }
+    }
+
     override fun query(
         uri: Uri,
         projection: Array<out String>?,
@@ -456,6 +477,7 @@ class AAMakerDualDisplayProvider : ContentProvider() {
         const val METHOD_INJECT_SECONDARY_KEY = "inject_secondary_key"
         const val METHOD_LIST_LAUNCHABLE_APPS = "list_launchable_apps"
         const val METHOD_SET_PHONE_BRIGHTNESS = "set_phone_brightness"
+        const val METHOD_RESTORE_PHONE_ROTATION = "restore_phone_rotation"
     }
 }
 

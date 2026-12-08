@@ -38,8 +38,8 @@ android {
         applicationId = "com.aamaker.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6 "
+        versionCode = 10
+        versionName = "1.0.9 "
 
         vectorDrawables {
             useSupportLibrary = true
@@ -126,10 +126,11 @@ dependencies {
     implementation(project(":core-patcher"))
     implementation(project(":core-installer"))
     implementation(project(":xposed-hook"))
+    implementation(project(":aare-runtime"))
 
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.car.app)
-    implementation(libs.androidx.car.app.projected)
+    implementation(libs.androidx.car.app.aare)
+    implementation(libs.androidx.car.app.projected.aare)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

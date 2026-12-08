@@ -29,4 +29,10 @@ public final class AnyAutoService extends CarAppService {
     public Session onCreateSession(SessionInfo sessionInfo) {
         return new AnySession();
     }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        CompanionRotationGuard.restoreAfterCarSession(getApplicationContext(), true);
+    }
 }

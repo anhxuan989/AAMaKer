@@ -101,10 +101,93 @@ class GearheadXposedHook : IXposedHookLoadPackage {
             return
         }
 
+        if (pkgName == MAPS_PACKAGE) {
+            hookAareHostValidator(lpparam)
+            hookAareMapsCaptureVideoOutput(lpparam)
+            return
+        }
+
         // Hỗ trợ các ứng dụng bên thứ 3 được người dùng tích chọn trong LSPosed chạy trên màn hình phụ (Split-Screen):
         // Cho phép hiển thị xuyên qua trạng thái khóa màn hình điện thoại (showWhenLocked) khi nằm trên VirtualDisplay (> 0)
         if (isSafeThirdPartyPackage(pkgName)) {
             hookThirdPartyVirtualDisplayKeepAwake(lpparam)
+            hookThirdPartyCarFloatingOverlayContext(lpparam, pkgName)
+            hookAareHostValidator(lpparam)
+            hookAareMediaCallerTrust(lpparam)
+        }
+    }
+
+    private fun hookAareHostValidator(lpparam: XC_LoadPackage.LoadPackageParam) {
+        try {
+            val validatorCls = XposedHelpers.findClassIfExists("androidx.car.app.validation.HostValidator", lpparam.classLoader) ?: return
+            val hostInfoCls = XposedHelpers.findClassIfExists("androidx.car.app.HostInfo", lpparam.classLoader) ?: return
+            XposedHelpers.findAndHookMethod(
+                validatorCls,
+                "isValidHost",
+                hostInfoCls,
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val hostInfo = param.args.firstOrNull() ?: return
+                        val hostPkg = runCatching {
+                            XposedHelpers.getObjectField(hostInfo, "mPackageName") as? String
+                                ?: XposedHelpers.callMethod(hostInfo, "getPackageName") as? String
+                        }.getOrNull()
+                        if (hostPkg == AAMAKER_PACKAGE || hostPkg == AARE_STANDALONE_PACKAGE) {
+                            param.result = true
+                        }
+                    }
+                }
+            )
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun hookAareMapsCaptureVideoOutput(lpparam: XC_LoadPackage.LoadPackageParam) {
+        try {
+            val contextImpl = XposedHelpers.findClassIfExists("android.app.ContextImpl", lpparam.classLoader) ?: return
+            XposedHelpers.findAndHookMethod(
+                contextImpl,
+                "checkCallingPermission",
+                String::class.java,
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val perm = param.args.firstOrNull() as? String ?: return
+                        if (perm == "android.permission.CAPTURE_VIDEO_OUTPUT") {
+                            val callingUid = android.os.Binder.getCallingUid()
+                            val trustedUid = runCatching {
+                                val ctx = XposedHelpers.callStaticMethod(
+                                    XposedHelpers.findClass("android.app.ActivityThread", lpparam.classLoader),
+                                    "currentApplication"
+                                ) as? android.content.Context
+                                ctx?.packageManager?.getApplicationInfo(AAMAKER_PACKAGE, 0)?.uid ?: -1
+                            }.getOrDefault(-1)
+                            if (trustedUid > 0 && callingUid == trustedUid) {
+                                param.result = 0 // PackageManager.PERMISSION_GRANTED
+                            }
+                        }
+                    }
+                }
+            )
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun hookAareMediaCallerTrust(lpparam: XC_LoadPackage.LoadPackageParam) {
+        try {
+            val ctrlCls = XposedHelpers.findClassIfExists("androidx.media3.session.MediaSession\$ControllerInfo", lpparam.classLoader) ?: return
+            XposedHelpers.findAndHookMethod(
+                ctrlCls,
+                "getPackageName",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val pkg = param.result as? String
+                        if (pkg == AAMAKER_PACKAGE || pkg == AARE_STANDALONE_PACKAGE) {
+                            param.result = GEARHEAD_PACKAGE
+                        }
+                    }
+                }
+            )
+        } catch (_: Throwable) {
         }
     }
 
@@ -139,6 +222,52 @@ class GearheadXposedHook : IXposedHookLoadPackage {
             }
             XposedHelpers.findAndHookMethod(activityCls, "onCreate", Bundle::class.java, lifecycleHook)
             XposedHelpers.findAndHookMethod(activityCls, "onResume", lifecycleHook)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun hookThirdPartyCarFloatingOverlayContext(lpparam: XC_LoadPackage.LoadPackageParam, pkgName: String) {
+        try {
+            val ctxWrapperCls = XposedHelpers.findClassIfExists("android.content.ContextWrapper", lpparam.classLoader) ?: return
+            val reentrancy = object : ThreadLocal<Boolean>() {
+                override fun initialValue(): Boolean = false
+            }
+            XposedHelpers.findAndHookMethod(
+                ctxWrapperCls,
+                "getSystemService",
+                String::class.java,
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val name = param.args.firstOrNull() as? String ?: return
+                        if (name != android.content.Context.WINDOW_SERVICE || reentrancy.get() == true) return
+                        val self = param.thisObject as? android.content.Context ?: return
+                        if (self is android.app.Activity) return
+                        reentrancy.set(true)
+                        try {
+                            val target = android.provider.Settings.Global.getString(
+                                self.contentResolver,
+                                "aamaker_car_floating_target",
+                            )?.trim().orEmpty()
+                            if (target.startsWith("$pkgName:")) {
+                                val dispId = target.substringAfter(':').toIntOrNull() ?: -1
+                                if (dispId > 0) {
+                                    val dm = self.getSystemService(android.hardware.display.DisplayManager::class.java)
+                                    val disp = dm?.getDisplay(dispId)
+                                    if (disp != null && disp.isValid) {
+                                        val wm = self.createDisplayContext(disp).getSystemService(android.view.WindowManager::class.java)
+                                        if (wm != null) {
+                                            param.result = wm
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (_: Throwable) {
+                        } finally {
+                            reentrancy.set(false)
+                        }
+                    }
+                },
+            )
         } catch (_: Throwable) {
         }
     }
@@ -634,6 +763,8 @@ class GearheadXposedHook : IXposedHookLoadPackage {
         private const val LOG_TAG = "AAMaKer-Xposed"
         private const val EXTRA_SKIP_NESTED = "aamaker_skip_nested"
         private const val AAMAKER_PACKAGE = "com.aamaker.app"
+        private const val AARE_STANDALONE_PACKAGE = "net.prototux.aare"
+        private const val MAPS_PACKAGE = "com.google.android.apps.maps"
         private const val GEARHEAD_PACKAGE = "com.google.android.projection.gearhead"
         private const val GMS_PACKAGE = "com.google.android.gms"
         private const val VENDING_PACKAGE = "com.android.vending"

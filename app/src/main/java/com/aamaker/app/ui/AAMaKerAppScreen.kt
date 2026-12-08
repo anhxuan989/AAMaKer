@@ -41,7 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
@@ -51,19 +51,22 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -118,6 +121,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aamaker.app.BuildConfig
 import com.aamaker.app.data.TargetAppCandidate
+import com.aamaker.app.aare.CarConnectionModeManager
+import com.aamaker.app.aare.CarConnectionModeScreen
+import com.aamaker.app.i18n.AareIntegrationStrings
+import com.aamaker.app.i18n.AareLocalization
 import com.aamaker.app.i18n.AboutLocalization
 import com.aamaker.app.i18n.AboutStrings
 import com.aamaker.app.i18n.AppLanguage
@@ -127,11 +134,6 @@ import com.aamaker.app.i18n.CarStageLocalization
 import com.aamaker.app.i18n.CarStageStrings
 import com.aamaker.app.stage.CarStageBridge
 import com.aamaker.app.stage.CarStageTab
-import com.aamaker.app.stage.ShizukuStylePairingDialog
-import android.Manifest
-import android.os.Build
-import android.provider.Settings
-import androidx.core.content.ContextCompat
 import com.aamaker.core.installer.model.EnvironmentStatus
 import com.mag.anyauto.Apps
 import com.mag.anyauto.Prefs
@@ -144,6 +146,8 @@ import com.aamaker.core.patcher.model.PatchStrategy
 import com.aamaker.core.patcher.model.SplitRatioPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.prototux.aare.service.ProjectionService
+import net.prototux.aare.ui.car.isPackagePinned
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipFile
@@ -313,7 +317,7 @@ private fun AppCandidateIcon(
 }
 
 @Composable
-private fun SectionGroup(
+internal fun SectionGroup(
     title: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
@@ -345,6 +349,7 @@ private fun SectionGroup(
 private enum class OtherSubScreen {
     Menu,
     AALauncher,
+    ShizukuLocalAdb,
     Environment,
     Language,
     About
@@ -353,12 +358,16 @@ private enum class OtherSubScreen {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AAMaKerAppScreen(viewModel: MainViewModel) {
+    val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     val strings = remember(state.selectedLanguage) {
         AppTranslations.forLanguage(state.selectedLanguage)
     }
     val carStageStrings = remember(state.selectedLanguage) {
         CarStageLocalization.of(state.selectedLanguage)
+    }
+    val aareStrings = remember(state.selectedLanguage) {
+        AareLocalization.of(state.selectedLanguage)
     }
     val aboutStrings = remember(state.selectedLanguage) {
         AboutLocalization.of(state.selectedLanguage)
@@ -370,10 +379,21 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
     }
 
     var currentTab by rememberSaveable { mutableIntStateOf(0) }
+    var isPatchingViewInAppsTab by rememberSaveable { mutableStateOf(false) }
     var otherSubScreen by rememberSaveable { mutableStateOf(OtherSubScreen.Menu) }
     var pendingDirectInstallOnPick by rememberSaveable { mutableStateOf(false) }
+    var carConnSubTitle by remember { mutableStateOf<String?>(null) }
+    var carConnBackHandler by remember { mutableStateOf<(() -> Unit)?>(null) }
 
+    val isInAppsPatchSubScreen = currentTab == 0 && isPatchingViewInAppsTab && state.selectedCandidate != null
+    val isInCarOsSubScreen = currentTab == 1 && carConnBackHandler != null
     val isInOtherSubScreen = currentTab == 3 && otherSubScreen != OtherSubScreen.Menu
+    val showTopBackIcon = isInAppsPatchSubScreen || isInCarOsSubScreen || isInOtherSubScreen
+
+    BackHandler(enabled = isInAppsPatchSubScreen) {
+        isPatchingViewInAppsTab = false
+        viewModel.selectCandidate(null)
+    }
     BackHandler(enabled = isInOtherSubScreen) {
         otherSubScreen = OtherSubScreen.Menu
     }
@@ -385,7 +405,8 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.importApkFromUri(uri, preferDirectInstall = pendingDirectInstallOnPick)
-            currentTab = 1
+            currentTab = 0
+            isPatchingViewInAppsTab = true
         }
     }
 
@@ -405,8 +426,21 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
                 TopAppBar(
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
-                        if (isInOtherSubScreen) {
-                            IconButton(onClick = { otherSubScreen = OtherSubScreen.Menu }) {
+                        if (showTopBackIcon) {
+                            IconButton(onClick = {
+                                when {
+                                    isInAppsPatchSubScreen -> {
+                                        isPatchingViewInAppsTab = false
+                                        viewModel.selectCandidate(null)
+                                    }
+                                    isInCarOsSubScreen -> {
+                                        carConnBackHandler?.invoke()
+                                    }
+                                    isInOtherSubScreen -> {
+                                        otherSubScreen = OtherSubScreen.Menu
+                                    }
+                                }
+                            }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = aboutStrings.closeButton
@@ -415,42 +449,114 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
                         }
                     },
                     title = {
-                        if (isInOtherSubScreen) {
-                            val subTitle = when (otherSubScreen) {
-                                OtherSubScreen.AALauncher -> strings.aaLauncherButtonTitle
-                                OtherSubScreen.Environment -> strings.navEnvironment
-                                OtherSubScreen.Language -> strings.languageDialogTitle
-                                OtherSubScreen.About -> aboutStrings.dialogTitle
-                                OtherSubScreen.Menu -> aboutStrings.navOther
-                            }
-                            Text(
-                                text = subTitle,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        } else {
-                            Column {
+                        when {
+                            isInAppsPatchSubScreen -> {
                                 Text(
-                                    text = "AAMaKer",
+                                    text = state.selectedCandidate?.appName ?: strings.navPatchInstall,
                                     style = MaterialTheme.typography.titleLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                            isInCarOsSubScreen -> {
                                 Text(
-                                    text = strings.appSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = carConnSubTitle ?: aareStrings.screenTitle,
+                                    style = MaterialTheme.typography.titleLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            isInOtherSubScreen -> {
+                                val subTitle = when (otherSubScreen) {
+                                    OtherSubScreen.AALauncher -> strings.aaLauncherButtonTitle
+                                    OtherSubScreen.ShizukuLocalAdb -> strings.otherShizukuAdbMenuTitle
+                                    OtherSubScreen.Environment -> strings.navEnvironment
+                                    OtherSubScreen.Language -> strings.languageDialogTitle
+                                    OtherSubScreen.About -> aboutStrings.dialogTitle
+                                    OtherSubScreen.Menu -> aboutStrings.navOther
+                                }
+                                Text(
+                                    text = subTitle,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            else -> {
+                                Column {
+                                    Text(
+                                        text = "AAMaKer",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = strings.appSubtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     },
                     actions = {
+                        val connModeState by CarConnectionModeManager.state.collectAsState()
+                        val projState by ProjectionService.state.collectAsState()
+                        val stageBridgeState by CarStageBridge.state.collectAsState()
+                        val carConnectedNow = if (connModeState.selectedMode.isAareReplacement) {
+                            projState.connected
+                        } else {
+                            connModeState.isStandardAaCarModeActive || stageBridgeState.isCarSurfaceAttached || projState.connected
+                        }
+                        Surface(
+                            onClick = {
+                                currentTab = 1
+                            },
+                            shape = RoundedCornerShape(percent = 50),
+                            color = if (carConnectedNow) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (carConnectedNow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            ),
+                            modifier = Modifier.padding(end = 4.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (carConnectedNow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                        )
+                                )
+                                Text(
+                                    text = if (carConnectedNow) aareStrings.topBadgeConnected else aareStrings.topBadgeDisconnected,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (carConnectedNow) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
                         IconButton(onClick = {
                             viewModel.refreshEnvironment()
                             viewModel.loadInstalledApps(forceRefresh = true)
+                            CarConnectionModeManager.refreshState(context)
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
@@ -471,10 +577,17 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
                 ) {
                     NavigationBarItem(
                         selected = currentTab == 0,
-                        onClick = { currentTab = 0 },
+                        onClick = {
+                            if (currentTab == 0 && isInAppsPatchSubScreen) {
+                                isPatchingViewInAppsTab = false
+                                viewModel.selectCandidate(null)
+                            } else {
+                                currentTab = 0
+                            }
+                        },
                         icon = {
                             Icon(
-                                imageVector = if (currentTab == 0) Icons.Default.DirectionsCar else Icons.Outlined.DirectionsCar,
+                                imageVector = if (currentTab == 0) Icons.Default.Apps else Icons.Outlined.Apps,
                                 contentDescription = strings.navSelectApp
                             )
                         },
@@ -488,16 +601,22 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
                     )
                     NavigationBarItem(
                         selected = currentTab == 1,
-                        onClick = { currentTab = 1 },
+                        onClick = {
+                            if (currentTab == 1 && isInCarOsSubScreen) {
+                                carConnBackHandler?.invoke()
+                            } else {
+                                currentTab = 1
+                            }
+                        },
                         icon = {
                             Icon(
-                                imageVector = if (currentTab == 1) Icons.Default.Build else Icons.Outlined.Build,
-                                contentDescription = strings.navPatchInstall
+                                imageVector = if (currentTab == 1) Icons.Default.DirectionsCar else Icons.Outlined.DirectionsCar,
+                                contentDescription = aareStrings.navCarOs
                             )
                         },
                         label = {
                             Text(
-                                text = strings.navPatchInstall,
+                                text = aareStrings.navCarOs,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -549,36 +668,67 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
                     .padding(innerPadding)
             ) {
                 when (currentTab) {
-                    0 -> AppSelectorTab(
-                        state = state,
-                        strings = strings,
-                        onSearchChange = viewModel::updateSearchQuery,
-                        onFilterAAChange = viewModel::toggleFilterOnlyAAApps,
-                        onSystemAppsChange = viewModel::toggleIncludeSystemApps,
-                        onSelectCandidate = { candidate ->
-                            viewModel.selectCandidate(candidate)
-                            currentTab = 1
-                        }
-                    )
-                    1 -> PatchAndInstallTab(
-                        state = state,
-                        strings = strings,
-                        carStageStrings = carStageStrings,
-                        viewModel = viewModel,
-                        onNavigateToApps = { currentTab = 0 },
-                        onPickExternalFile = {
-                            pendingDirectInstallOnPick = false
-                            filePickerLauncher.launch(arrayOf("*/*"))
-                        },
-                        onPickExternalFileDirectInstall = {
-                            pendingDirectInstallOnPick = true
-                            filePickerLauncher.launch(arrayOf("*/*"))
+                    0 -> if (isPatchingViewInAppsTab && state.selectedCandidate != null) {
+                        PatchAndInstallTab(
+                            state = state,
+                            strings = strings,
+                            viewModel = viewModel,
+                            onNavigateToApps = {
+                                isPatchingViewInAppsTab = false
+                                viewModel.selectCandidate(null)
+                            },
+                            onOpenShizukuAdbSettings = {
+                                currentTab = 3
+                                otherSubScreen = OtherSubScreen.ShizukuLocalAdb
+                            },
+                            onPickExternalFile = {
+                                pendingDirectInstallOnPick = false
+                                filePickerLauncher.launch(arrayOf("*/*"))
+                            },
+                            onPickExternalFileDirectInstall = {
+                                pendingDirectInstallOnPick = true
+                                filePickerLauncher.launch(arrayOf("*/*"))
+                            }
+                        )
+                    } else {
+                        AppSelectorTab(
+                            state = state,
+                            strings = strings,
+                            onSearchChange = viewModel::updateSearchQuery,
+                            onFilterPinnedChange = viewModel::toggleFilterOnlyPinnedApps,
+                            onFilterAAChange = viewModel::toggleFilterOnlyAAApps,
+                            onSystemAppsChange = viewModel::toggleIncludeSystemApps,
+                            onTogglePin = viewModel::togglePinApp,
+                            onPickExternalFile = {
+                                pendingDirectInstallOnPick = false
+                                filePickerLauncher.launch(arrayOf("*/*"))
+                            },
+                            onPickExternalFileDirectInstall = {
+                                pendingDirectInstallOnPick = true
+                                filePickerLauncher.launch(arrayOf("*/*"))
+                            },
+                            onSelectCandidate = { candidate ->
+                                viewModel.selectCandidate(candidate)
+                                isPatchingViewInAppsTab = true
+                            }
+                        )
+                    }
+                    1 -> CarConnectionModeScreen(
+                        strings = aareStrings,
+                        onAppendLog = viewModel::appendExternalLog,
+                        onSubNavigationStateChanged = { subTitle, backHandler ->
+                            carConnSubTitle = subTitle
+                            carConnBackHandler = backHandler
                         }
                     )
                     2 -> CarStageTab(
                         candidates = state.installedApps,
                         strings = carStageStrings,
-                        onRequestShizuku = viewModel::requestShizukuPermission
+                        appStrings = strings,
+                        onOpenShizukuAdbSettings = {
+                            currentTab = 3
+                            otherSubScreen = OtherSubScreen.ShizukuLocalAdb
+                        }
                     )
                     3 -> when (otherSubScreen) {
                         OtherSubScreen.Menu -> OtherMenuTab(
@@ -586,18 +736,30 @@ fun AAMaKerAppScreen(viewModel: MainViewModel) {
                             strings = strings,
                             aboutStrings = aboutStrings,
                             onOpenAALauncher = { otherSubScreen = OtherSubScreen.AALauncher },
+                            onOpenShizukuLocalAdb = { otherSubScreen = OtherSubScreen.ShizukuLocalAdb },
                             onOpenEnvironment = { otherSubScreen = OtherSubScreen.Environment },
                             onOpenLanguage = { otherSubScreen = OtherSubScreen.Language },
                             onOpenAbout = { otherSubScreen = OtherSubScreen.About }
                         )
                         OtherSubScreen.AALauncher -> AndroidAutoLauncherAppsScreen(
-                            strings = strings
+                            strings = strings,
+                            pinnedAppKeys = state.pinnedAppKeys,
+                            onTogglePin = viewModel::togglePinApp
+                        )
+                        OtherSubScreen.ShizukuLocalAdb -> ShizukuAndLocalAdbSettingsScreen(
+                            env = state.envStatus,
+                            strings = strings,
+                            carStageStrings = carStageStrings,
+                            aareStrings = aareStrings,
+                            onRequestShizuku = viewModel::requestShizukuPermission,
+                            onRefreshEnvironment = viewModel::refreshEnvironment,
+                            onAppendLog = viewModel::appendExternalLog
                         )
                         OtherSubScreen.Environment -> EnvironmentDiagnosticTab(
                             env = state.envStatus,
                             strings = strings,
                             carStageStrings = carStageStrings,
-                            onRequestShizuku = viewModel::requestShizukuPermission,
+                            onOpenShizukuAdbSettings = { otherSubScreen = OtherSubScreen.ShizukuLocalAdb },
                             onRefresh = viewModel::refreshEnvironment
                         )
                         OtherSubScreen.Language -> LanguagePickerScreen(
@@ -679,24 +841,45 @@ private fun LanguagePickerScreen(
     }
 }
 
+private fun pinOrderRank(packageName: String, pinnedKeys: List<String>): Int {
+    for (i in pinnedKeys.indices) {
+        val k = pinnedKeys[i]
+        if (k == packageName || k.endsWith(":$packageName")) return i
+    }
+    return Int.MAX_VALUE
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppSelectorTab(
     state: MainUiState,
     strings: AppStrings,
     onSearchChange: (String) -> Unit,
+    onFilterPinnedChange: (Boolean) -> Unit,
     onFilterAAChange: (Boolean) -> Unit,
     onSystemAppsChange: (Boolean) -> Unit,
+    onTogglePin: (String) -> Unit,
+    onPickExternalFile: () -> Unit,
+    onPickExternalFileDirectInstall: () -> Unit,
     onSelectCandidate: (TargetAppCandidate) -> Unit
 ) {
-    val filteredApps = remember(state.installedApps, state.searchQuery, state.filterOnlyAAApps) {
+    val filteredApps = remember(
+        state.installedApps,
+        state.pinnedAppKeys,
+        state.searchQuery,
+        state.filterOnlyPinnedApps,
+        state.filterOnlyAAApps
+    ) {
         state.installedApps.filter { app ->
             val matchesQuery = state.searchQuery.isBlank() ||
                 app.appName.contains(state.searchQuery, ignoreCase = true) ||
                 app.packageName.contains(state.searchQuery, ignoreCase = true)
+            val matchesPinned = !state.filterOnlyPinnedApps || isPackagePinned(app.packageName, state.pinnedAppKeys)
             val matchesAA = !state.filterOnlyAAApps || app.hasExistingCarMeta
-            matchesQuery && matchesAA
-        }
+            matchesQuery && matchesPinned && matchesAA
+        }.sortedWith(
+            compareBy<TargetAppCandidate> { pinOrderRank(it.packageName, state.pinnedAppKeys) }
+        )
     }
 
     Column(
@@ -704,81 +887,135 @@ private fun AppSelectorTab(
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = onSearchChange,
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            placeholder = {
-                Text(
-                    text = strings.searchPlaceholder,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null
-                )
-            },
-            trailingIcon = {
-                if (state.searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { onSearchChange("") }) {
-                        Icon(
-                            imageVector = Icons.Default.Clear,
-                            contentDescription = strings.clearSearch
-                        )
-                    }
-                }
-            },
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            FilterChip(
-                selected = state.filterOnlyAAApps,
-                onClick = { onFilterAAChange(!state.filterOnlyAAApps) },
-                label = {
-                    Text(
-                        text = strings.filterExistingAAChip,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            )
-            FilterChip(
-                selected = state.includeSystemApps,
-                onClick = { onSystemAppsChange(!state.includeSystemApps) },
-                label = {
-                    Text(
-                        text = strings.filterSystemAppsChip,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         if (state.isLoadingApps) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = strings.appsTabHeaderTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings.appsTabHeaderSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
+                item(key = "__apps_tab_header__") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = strings.appsTabHeaderTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings.appsTabHeaderSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+                item(key = "__apps_search_and_filters__") {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = onSearchChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        placeholder = {
+                            Text(
+                                text = strings.searchPlaceholder,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = {
+                            if (state.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchChange("") }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Clear,
+                                        contentDescription = strings.clearSearch
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        FilterChip(
+                            selected = state.filterOnlyPinnedApps,
+                            onClick = { onFilterPinnedChange(!state.filterOnlyPinnedApps) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (state.filterOnlyPinnedApps) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = strings.filterPinnedChip,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                        FilterChip(
+                            selected = state.filterOnlyAAApps,
+                            onClick = { onFilterAAChange(!state.filterOnlyAAApps) },
+                            label = {
+                                Text(
+                                    text = strings.filterExistingAAChip,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                        FilterChip(
+                            selected = state.includeSystemApps,
+                            onClick = { onSystemAppsChange(!state.includeSystemApps) },
+                            label = {
+                                Text(
+                                    text = strings.filterSystemAppsChip,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                item(key = "__import_external_apk__") {
+                    ImportApkSection(
+                        strings = strings,
+                        onPickExternalFile = onPickExternalFile,
+                        onPickExternalFileDirectInstall = onPickExternalFileDirectInstall
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 itemsIndexed(filteredApps, key = { _, item -> item.packageName }) { index, candidate ->
                     val isFirst = index == 0
                     val isLast = index == filteredApps.lastIndex
@@ -789,11 +1026,14 @@ private fun AppSelectorTab(
                         else -> RoundedCornerShape(0.dp)
                     }
 
+                    val isPinned = isPackagePinned(candidate.packageName, state.pinnedAppKeys)
                     CandidateAppRow(
                         candidate = candidate,
+                        isPinned = isPinned,
                         strings = strings,
                         shape = itemShape,
                         showDivider = !isLast,
+                        onTogglePin = { onTogglePin(candidate.packageName) },
                         onClick = { onSelectCandidate(candidate) }
                     )
                 }
@@ -806,9 +1046,11 @@ private fun AppSelectorTab(
 @Composable
 private fun CandidateAppRow(
     candidate: TargetAppCandidate,
+    isPinned: Boolean,
     strings: AppStrings,
     shape: RoundedCornerShape,
     showDivider: Boolean,
+    onTogglePin: () -> Unit,
     onClick: () -> Unit
 ) {
     val isPlaySource = candidate.currentInstallerSource == "com.android.vending"
@@ -824,7 +1066,7 @@ private fun CandidateAppRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)
             ) {
                 AppCandidateIcon(
                     candidate = candidate,
@@ -845,6 +1087,14 @@ private fun CandidateAppRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
+                        if (isPinned) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            TagPill(
+                                text = strings.badgePinnedApp,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                         if (candidate.apkFiles.size > 1) {
                             Spacer(modifier = Modifier.width(6.dp))
                             TagPill(
@@ -897,7 +1147,17 @@ private fun CandidateAppRow(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = onTogglePin,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                        contentDescription = if (isPinned) strings.unpinAppAction else strings.pinAppAction,
+                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
 
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 Icon(
@@ -1055,21 +1315,14 @@ private fun ImportApkSection(
 private fun PatchAndInstallTab(
     state: MainUiState,
     strings: AppStrings,
-    carStageStrings: CarStageStrings,
     viewModel: MainViewModel,
     onNavigateToApps: () -> Unit,
+    onOpenShizukuAdbSettings: () -> Unit,
     onPickExternalFile: () -> Unit,
     onPickExternalFileDirectInstall: () -> Unit
 ) {
     val context = LocalContext.current
     val stageState by CarStageBridge.state.collectAsState()
-    var showPairingDialog by remember { mutableStateOf(false) }
-    if (showPairingDialog) {
-        ShizukuStylePairingDialog(
-            strings = carStageStrings,
-            onDismiss = { showPairingDialog = false }
-        )
-    }
     val candidate = state.selectedCandidate
     var showSecondaryPickerDialog by rememberSaveable { mutableStateOf(false) }
     val saveApkLauncher = rememberLauncherForActivityResult(
@@ -1252,7 +1505,7 @@ private fun PatchAndInstallTab(
             onPickExternalFileDirectInstall = onPickExternalFileDirectInstall
         )
 
-        // Selected App Card with real App Icon
+        // Selected App Card with real App Icon + Change App action
         SectionGroup {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1282,6 +1535,18 @@ private fun PatchAndInstallTab(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onNavigateToApps,
+                    shape = MaterialTheme.shapes.small,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = strings.changeTargetAppButton,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
                     )
                 }
             }
@@ -1751,20 +2016,16 @@ private fun PatchAndInstallTab(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (mode == InstallMode.SHIZUKU && selected && state.envStatus?.isShizukuPermissionGranted != true) {
+                        val localAdbConnected = stageState.isBound ||
+                            runCatching { com.aamaker.core.installer.adb.LocalAdbConnectionManager.getInstance(context).isConnected }.getOrDefault(false)
+                        if (mode == InstallMode.SHIZUKU && selected && state.envStatus?.isShizukuPermissionGranted != true && !localAdbConnected) {
                             Spacer(modifier = Modifier.height(8.dp))
                             FilledTonalButton(
-                                onClick = {
-                                    if (stageState.isPairingServiceRunning) {
-                                        CarStageBridge.stopShizukuStylePairingService(context)
-                                    } else {
-                                        showPairingDialog = true
-                                    }
-                                },
+                                onClick = onOpenShizukuAdbSettings,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = if (stageState.isPairingServiceRunning) carStageStrings.btnStopPairing else carStageStrings.btnPairAdb,
+                                    text = strings.goToShizukuAdbSettingsButton,
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
@@ -2081,6 +2342,7 @@ private fun OtherMenuTab(
     strings: AppStrings,
     aboutStrings: AboutStrings,
     onOpenAALauncher: () -> Unit,
+    onOpenShizukuLocalAdb: () -> Unit,
     onOpenEnvironment: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenAbout: () -> Unit
@@ -2094,7 +2356,7 @@ private fun OtherMenuTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Top item: Android Auto All-App Launcher
+        // Android Auto All-App Launcher
         FilledTonalButton(
             onClick = onOpenAALauncher,
             shape = RoundedCornerShape(16.dp),
@@ -2131,6 +2393,39 @@ private fun OtherMenuTab(
         }
 
         SectionGroup(title = aboutStrings.generalSectionTitle) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenShizukuLocalAdb)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Usb,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.otherShizukuAdbMenuTitle,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = strings.otherShizukuAdbMenuSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            DiagDivider()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -2238,19 +2533,11 @@ private fun EnvironmentDiagnosticTab(
     env: EnvironmentStatus?,
     strings: AppStrings,
     carStageStrings: CarStageStrings,
-    onRequestShizuku: () -> Unit,
+    onOpenShizukuAdbSettings: () -> Unit,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
     val stageState by CarStageBridge.state.collectAsState()
-    var showPairingDialog by remember { mutableStateOf(false) }
-
-    if (showPairingDialog) {
-        ShizukuStylePairingDialog(
-            strings = carStageStrings,
-            onDismiss = { showPairingDialog = false }
-        )
-    }
 
     LaunchedEffect(stageState.isBound, stageState.isPaired) {
         if (stageState.isBound || stageState.isPaired) {
@@ -2304,12 +2591,12 @@ private fun EnvironmentDiagnosticTab(
                     else -> strings.diagShizukuNotRunning
                 },
                 isOk = env.isShizukuPermissionGranted,
-                actionLabel = if (env.isShizukuAvailable && !env.isShizukuPermissionGranted) {
-                    strings.diagGrantShizukuButton
+                actionLabel = if (!env.isShizukuPermissionGranted) {
+                    strings.goToShizukuAdbSettingsButton
                 } else {
                     null
                 },
-                onAction = onRequestShizuku
+                onAction = onOpenShizukuAdbSettings
             )
             DiagDivider()
 
@@ -2320,28 +2607,15 @@ private fun EnvironmentDiagnosticTab(
                 value = when {
                     localAdbActive -> "${carStageStrings.statusConnected} (${carStageStrings.engineLocalAdb})"
                     stageState.isPairingServiceRunning -> carStageStrings.notifPairSearchingTitle
-                    else -> carStageStrings.adbPairingGuide
+                    else -> carStageStrings.statusDisconnected
                 },
                 isOk = localAdbActive,
-                actionLabel = when {
-                    stageState.isPairingServiceRunning -> carStageStrings.btnStopPairing
-                    !localAdbActive -> carStageStrings.btnPairAdb
-                    else -> carStageStrings.btnDisconnect
+                actionLabel = if (!localAdbActive) {
+                    strings.goToShizukuAdbSettingsButton
+                } else {
+                    null
                 },
-                onAction = {
-                    when {
-                        stageState.isPairingServiceRunning -> {
-                            CarStageBridge.stopShizukuStylePairingService(context)
-                        }
-                        localAdbActive -> {
-                            CarStageBridge.disconnect()
-                            onRefresh()
-                        }
-                        else -> {
-                            showPairingDialog = true
-                        }
-                    }
-                }
+                onAction = onOpenShizukuAdbSettings
             )
             DiagDivider()
 
@@ -2477,7 +2751,9 @@ private fun EnvironmentDiagnosticTab(
 
 @Composable
 private fun AndroidAutoLauncherAppsScreen(
-    strings: AppStrings
+    strings: AppStrings,
+    pinnedAppKeys: List<String>,
+    onTogglePin: (String) -> Unit
 ) {
     val context = LocalContext.current
     var allApps by remember { mutableStateOf<List<Apps.App>>(emptyList()) }
@@ -2494,9 +2770,9 @@ private fun AndroidAutoLauncherAppsScreen(
         isLoading = false
     }
 
-    val filteredApps = remember(allApps, searchQuery) {
+    val filteredApps = remember(allApps, pinnedAppKeys, searchQuery) {
         val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) {
+        val matched = if (q.isEmpty()) {
             allApps
         } else {
             allApps.filter { app ->
@@ -2504,6 +2780,9 @@ private fun AndroidAutoLauncherAppsScreen(
                     app.component.packageName.lowercase().contains(q)
             }
         }
+        matched.sortedWith(
+            compareBy<Apps.App> { pinOrderRank(it.component.packageName, pinnedAppKeys) }
+        )
     }
 
     val enabledCount = remember(allApps, selectedSet) {
@@ -2701,6 +2980,18 @@ private fun AndroidAutoLauncherAppsScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                val isPinned = isPackagePinned(app.component.packageName, pinnedAppKeys)
+                                IconButton(
+                                    onClick = { onTogglePin(app.component.packageName) },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                        contentDescription = if (isPinned) strings.unpinAppAction else strings.pinAppAction,
+                                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Checkbox(
                                     checked = isChecked,
                                     onCheckedChange = { checked ->
@@ -2720,7 +3011,7 @@ private fun AndroidAutoLauncherAppsScreen(
         }
 
 @Composable
-private fun DiagDivider() {
+internal fun DiagDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = 50.dp, end = 16.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)

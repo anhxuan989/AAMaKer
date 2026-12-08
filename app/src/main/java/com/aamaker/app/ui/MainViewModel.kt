@@ -30,6 +30,8 @@ import com.aamaker.core.patcher.model.PatchResult
 import com.aamaker.core.patcher.model.PatchStrategy
 import com.aamaker.core.patcher.model.SplitRatioPreset
 import com.aamaker.core.patcher.security.PackageNameValidator
+import net.prototux.aare.Settings
+import net.prototux.aare.ui.car.togglePinnedPackageKeys
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,7 +56,9 @@ data class MainUiState(
     val envStatus: EnvironmentStatus? = null,
     val isLoadingApps: Boolean = false,
     val installedApps: List<TargetAppCandidate> = emptyList(),
+    val pinnedAppKeys: List<String> = emptyList(),
     val searchQuery: String = "",
+    val filterOnlyPinnedApps: Boolean = false,
     val filterOnlyAAApps: Boolean = false,
     val includeSystemApps: Boolean = false,
     val selectedCandidate: TargetAppCandidate? = null,
@@ -91,11 +95,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val patcherPipeline = AAMakerPatcherPipeline(application)
     private var loadAppsJob: Job? = null
 
+    private val aareSettings = Settings(application)
+    private val pinnedPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "pinned_apps") {
+            _uiState.update { it.copy(pinnedAppKeys = aareSettings.pinnedApps) }
+        }
+    }
+
     private val _uiState = MutableStateFlow(
         MainUiState(
             selectedLanguage = AppLanguage.loadSavedLanguage(application).also { lang ->
                 AppLanguage.applyAppLocale(application, lang, syncSystemLocaleManager = false)
             },
+            pinnedAppKeys = aareSettings.pinnedApps,
             showDisclaimerDialog = !application
                 .getSharedPreferences(PREFS_APP_GENERAL, android.content.Context.MODE_PRIVATE)
                 .getBoolean(KEY_DISCLAIMER_DONT_SHOW_AGAIN, false)
@@ -155,6 +167,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
+        aareSettings.registerListener(pinnedPrefsListener)
         try {
             Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         } catch (_: Throwable) {
@@ -165,6 +178,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        aareSettings.unregisterListener(pinnedPrefsListener)
         try {
             Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         } catch (_: Throwable) {
@@ -261,6 +275,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleFilterOnlyAAApps(onlyAA: Boolean) {
         _uiState.update { it.copy(filterOnlyAAApps = onlyAA) }
+    }
+
+    fun toggleFilterOnlyPinnedApps(onlyPinned: Boolean) {
+        _uiState.update { it.copy(filterOnlyPinnedApps = onlyPinned) }
+    }
+
+    fun togglePinApp(packageName: String) {
+        val updated = togglePinnedPackageKeys(aareSettings.pinnedApps, packageName)
+        aareSettings.pinnedApps = updated
+        _uiState.update { it.copy(pinnedAppKeys = updated) }
     }
 
     fun toggleIncludeSystemApps(include: Boolean) {
@@ -798,6 +822,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun appendExternalLog(line: String) {
+        appendLog(line)
     }
 
     private fun appendLog(line: String) {

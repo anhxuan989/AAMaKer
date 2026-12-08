@@ -61,6 +61,21 @@ private data class OpenSourceLibrary(
 
 private val openSourceLibraries = listOf(
     OpenSourceLibrary(
+        name = "AnyAuto",
+        authorAndLicense = "GitMag · GPL-3.0",
+        url = "https://github.com/GitMag/AnyAuto"
+    ),
+    OpenSourceLibrary(
+        name = "AARE",
+        authorAndLicense = "prototux · GPL-3.0-or-later",
+        url = "https://github.com/prototux/AARE"
+    ),
+    OpenSourceLibrary(
+        name = "aasdk protocol definitions",
+        authorAndLicense = "f1x.studio & OpenCarDev · GPL-3.0-or-later",
+        url = "https://github.com/opencardev/aasdk"
+    ),
+    OpenSourceLibrary(
         name = "Jetpack Compose & AndroidX",
         authorAndLicense = "Google · Apache-2.0",
         url = "https://developer.android.com/jetpack/compose"

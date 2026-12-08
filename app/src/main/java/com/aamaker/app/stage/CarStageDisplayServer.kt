@@ -767,6 +767,9 @@ class CarStageDisplayServer(
         if (targetDisplayId <= 0) return false
         val clampedScale = scaleFactor.coerceIn(0.55f, 1.85f)
         if (kotlin.math.abs(clampedScale - 1f) < 0.01f) return true
+        val baseW = if (isSecondary) secondaryBaseWidth else primaryBaseWidth
+        val baseH = if (isSecondary) secondaryBaseHeight else primaryBaseHeight
+        val (centerLx, centerLy) = mapBufferToLogicalDisplayCoords(targetDisplayId, focusX, focusY, baseW, baseH)
 
         return try {
             val downTime = SystemClock.uptimeMillis()
@@ -791,14 +794,14 @@ class CarStageDisplayServer(
 
             fun coordsAt(radius: Float): Array<MotionEvent.PointerCoords> = arrayOf(
                 MotionEvent.PointerCoords().apply {
-                    x = (focusX - radius).coerceAtLeast(4f)
-                    y = (focusY - radius * 0.35f).coerceAtLeast(4f)
+                    x = (centerLx - radius).coerceAtLeast(4f)
+                    y = (centerLy - radius * 0.35f).coerceAtLeast(4f)
                     pressure = 1f
                     size = 1f
                 },
                 MotionEvent.PointerCoords().apply {
-                    x = focusX + radius
-                    y = focusY + radius * 0.35f
+                    x = centerLx + radius
+                    y = centerLy + radius * 0.35f
                     pressure = 1f
                     size = 1f
                 }

@@ -29,4 +29,13 @@ public final class AnyAutoService extends CarAppService {
     public Session onCreateSession(SessionInfo sessionInfo) {
         return new AnySession();
     }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        try {
+            com.aamaker.app.input.PhoneRotationStateGuard.restoreAfterCarSession(getApplicationContext(), "anyauto");
+        } catch (Throwable ignored) {
+        }
+    }
 }

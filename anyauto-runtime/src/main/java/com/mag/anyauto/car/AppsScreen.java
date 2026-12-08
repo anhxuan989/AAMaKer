@@ -8,6 +8,7 @@ import androidx.car.app.CarContext;
 import androidx.car.app.Screen;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.GridItem;
 import androidx.car.app.model.GridTemplate;
@@ -85,9 +86,17 @@ final class AppsScreen extends Screen {
             if (a.component.equals(open)) item.setText("Open");
             list.addItem(item.build());
         }
+        ActionStrip strip = new ActionStrip.Builder()
+                .addAction(new Action.Builder()
+                        .setIcon(new CarIcon.Builder(
+                                IconCompat.createWithResource(c, com.mag.anyauto.R.drawable.ic_search)).build())
+                        .setOnClickListener(() -> getScreenManager().push(new AppSearchScreen(c, mirror)))
+                        .build())
+                .build();
         return new GridTemplate.Builder()
-                .setTitle("Apps")
+                .setTitle(c.getString(com.mag.anyauto.R.string.apps_title))
                 .setHeaderAction(open != null ? Action.BACK : Action.APP_ICON)
+                .setActionStrip(strip)
                 .setSingleList(list.build())
                 .build();
     }

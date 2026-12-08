@@ -123,8 +123,13 @@ final class AppsScreen extends Screen {
                 .setHeaderAction(open != null ? Action.BACK : Action.APP_ICON)
                 .setSingleList(list.build());
 
+        ActionStrip.Builder strip = new ActionStrip.Builder();
+        strip.addAction(new Action.Builder()
+                .setIcon(new CarIcon.Builder(
+                        IconCompat.createWithResource(c, com.aamaker.app.R.drawable.ic_search)).build())
+                .setOnClickListener(() -> getScreenManager().push(new AppSearchScreen(c, mirror)))
+                .build());
         if (totalPages > 1) {
-            ActionStrip.Builder strip = new ActionStrip.Builder();
             if (page > 0) {
                 strip.addAction(new Action.Builder()
                         .setIcon(new CarIcon.Builder(
@@ -145,8 +150,8 @@ final class AppsScreen extends Screen {
                         })
                         .build());
             }
-            builder.setActionStrip(strip.build());
         }
+        builder.setActionStrip(strip.build());
 
         return builder.build();
     }

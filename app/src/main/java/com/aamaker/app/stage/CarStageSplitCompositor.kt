@@ -357,6 +357,17 @@ class CarStageSplitCompositor {
         return pVp to sVp
     }
 
+    @Synchronized
+    fun requestRedraw() {
+        val h = handler ?: return
+        val surface = outputSurface?.takeIf { it.isValid } ?: return
+        h.post {
+            if (surface.isValid) {
+                compositeNowOnGlThread()
+            }
+        }
+    }
+
     /**
      * Attaches the Android Auto SurfaceContainer and prepares GL textures & input Surfaces immediately.
      * Safe to call before Shizuku connects so the user sees the App Picker UI right away instead of a black screen.

@@ -11,9 +11,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import com.aamaker.app.aare.CarConnectionModeManager
 import com.aamaker.app.ui.AAMaKerAppScreen
 import com.aamaker.app.ui.MainViewModel
 import com.aamaker.app.ui.theme.AAMaKerTheme
+import net.prototux.aare.host.AppListCache
 
 class MainActivity : ComponentActivity() {
     private val mainViewModel: MainViewModel by viewModels()
@@ -24,6 +26,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CarConnectionModeManager.init(this)
+        AppListCache.warmUp(this)
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {

@@ -78,6 +78,9 @@ object PhoneScreenDimManager {
     private var bridgeInvoker: ((String, Bundle) -> Bundle?)? = null
 
     private var disconnectReceiver: BroadcastReceiver? = null
+    private var delayedRotationVerifyRunnable: Runnable? = null
+    @Volatile
+    private var sessionActive: Boolean = false
 
     @Suppress("DEPRECATION")
     private fun acquirePhoneScreenWakeLock(context: Context) {
@@ -137,7 +140,7 @@ object PhoneScreenDimManager {
             sp.edit()
                 .putInt(KEY_SAVED_AUTO_ROTATE, autoRotate)
                 .putInt(KEY_SAVED_USER_ROTATION, userRotation)
-                .apply()
+                .commit()
         } catch (_: Throwable) {
         }
     }
@@ -151,7 +154,7 @@ object PhoneScreenDimManager {
             sp.edit()
                 .remove(KEY_SAVED_AUTO_ROTATE)
                 .remove(KEY_SAVED_USER_ROTATION)
-                .apply()
+                .commit()
             autoRotate to userRotation
         } catch (_: Throwable) {
             -1 to -1
@@ -181,14 +184,21 @@ object PhoneScreenDimManager {
         var restoreAutoRotate = -1
         var restoreUserRotation = -1
         if (active) {
+            sessionActive = true
+            delayedRotationVerifyRunnable?.let { mainHandler.removeCallbacks(it) }
+            delayedRotationVerifyRunnable = null
             saveRotationStateIfNeeded(appCtx)
             acquirePhoneScreenWakeLock(appCtx)
+            registerDisconnectReceiver(appCtx)
         } else {
+            sessionActive = false
+            unregisterDisconnectReceiver(appCtx)
             releasePhoneScreenWakeLock()
             val (savedAuto, savedUser) = consumeSavedRotationState(appCtx)
             restoreAutoRotate = savedAuto
             restoreUserRotation = savedUser
             applyRotationDirectIfPermitted(appCtx, restoreAutoRotate, restoreUserRotation)
+            scheduleDelayedRotationVerify(appCtx, restoreAutoRotate, restoreUserRotation)
         }
         bgExecutor.execute {
             try {
@@ -331,12 +341,14 @@ object PhoneScreenDimManager {
         var restoreAutoRotate = -1
         var restoreUserRotation = -1
         if (!keepSessionAwake) {
+            sessionActive = false
             unregisterDisconnectReceiver(appCtx)
             releasePhoneScreenWakeLock()
             val (savedAuto, savedUser) = consumeSavedRotationState(appCtx)
             restoreAutoRotate = savedAuto
             restoreUserRotation = savedUser
             applyRotationDirectIfPermitted(appCtx, restoreAutoRotate, restoreUserRotation)
+            scheduleDelayedRotationVerify(appCtx, restoreAutoRotate, restoreUserRotation)
         }
 
         // 2. Retrieve original system brightness from preferences (guaranteed >= 40, default 128)
@@ -676,11 +688,43 @@ object PhoneScreenDimManager {
 
     private const val METHOD_SET_PHONE_BRIGHTNESS = "set_phone_brightness"
 
+    private fun scheduleDelayedRotationVerify(appCtx: Context, autoRotate: Int, userRotation: Int) {
+        if (autoRotate !in 0..1) return
+        delayedRotationVerifyRunnable?.let { mainHandler.removeCallbacks(it) }
+        val verifyTask = Runnable {
+            delayedRotationVerifyRunnable = null
+            if (sessionActive) return@Runnable
+            val mismatched = try {
+                val resolver = appCtx.contentResolver
+                val curAuto = Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, -1)
+                curAuto != autoRotate || (autoRotate == 0 && userRotation in 0..3 &&
+                    Settings.System.getInt(resolver, Settings.System.USER_ROTATION, -1) != userRotation)
+            } catch (_: Throwable) {
+                true
+            }
+            if (!mismatched) return@Runnable
+            applyRotationDirectIfPermitted(appCtx, autoRotate, userRotation)
+            sendBridgeBrightnessCommand(
+                context = appCtx,
+                dim = false,
+                keepSessionAwake = false,
+                restoreBrightness = -1,
+                restoreMode = -1,
+                restoreAutoRotate = autoRotate,
+                restoreUserRotation = userRotation,
+                onResult = null
+            )
+        }
+        delayedRotationVerifyRunnable = verifyTask
+        mainHandler.postDelayed(verifyTask, 900L)
+    }
+
     private fun registerDisconnectReceiver(context: Context) {
         if (disconnectReceiver != null) return
         try {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context?, intent: Intent?) {
+                    if (isInitialStickyBroadcast) return
                     val action = intent?.action ?: return
                     when (action) {
                         Intent.ACTION_POWER_DISCONNECTED -> {
@@ -692,8 +736,14 @@ object PhoneScreenDimManager {
                                 restorePhoneScreen(context, keepSessionAwake = false)
                             }
                         }
+                        "android.app.action.EXIT_CAR_MODE",
+                        "com.google.android.gms.car.PROJECTION_ENDED" -> {
+                            restorePhoneScreen(context, keepSessionAwake = false)
+                        }
                         "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED" -> {
-                            val connType = intent.getIntExtra("connection_type", -1)
+                            val connType = intent.getIntExtra("CarConnectionState", -1)
+                                .takeIf { it >= 0 }
+                                ?: intent.getIntExtra("connection_type", -1)
                             if (connType == 0) { // CarConnection.CONNECTION_TYPE_NOT_CONNECTED
                                 restorePhoneScreen(context, keepSessionAwake = false)
                             }
@@ -704,11 +754,14 @@ object PhoneScreenDimManager {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
                 addAction("android.hardware.usb.action.USB_STATE")
+                addAction("android.app.action.EXIT_CAR_MODE")
+                addAction("com.google.android.gms.car.PROJECTION_ENDED")
                 addAction("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED")
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
             } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
                 context.registerReceiver(receiver, filter)
             }
             disconnectReceiver = receiver

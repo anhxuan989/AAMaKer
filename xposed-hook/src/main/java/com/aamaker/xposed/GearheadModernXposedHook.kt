@@ -106,8 +106,82 @@ class GearheadModernXposedHook : XposedModule() {
             return
         }
 
+        if (pkgName == MAPS_PACKAGE) {
+            hookAareHostValidator(cl)
+            hookAareMapsCaptureVideoOutput(cl)
+            return
+        }
+
         if (isSafeThirdPartyPackage(pkgName)) {
             hookThirdPartyVirtualDisplayKeepAwake(cl)
+            hookThirdPartyCarFloatingOverlayContext(cl, pkgName)
+            hookAareHostValidator(cl)
+            hookAareMediaCallerTrust(cl)
+        }
+    }
+
+    private fun hookAareHostValidator(cl: ClassLoader) {
+        try {
+            val validatorCls = findClassOrNull("androidx.car.app.validation.HostValidator", cl) ?: return
+            val hostInfoCls = findClassOrNull("androidx.car.app.HostInfo", cl) ?: return
+            val isValidMethod = findDeclaredMethodOrNull(validatorCls, "isValidHost", hostInfoCls) ?: return
+            hook(isValidMethod).intercept { chain ->
+                val hostInfo = chain.args.firstOrNull()
+                val hostPkg = runCatching {
+                    hostInfo?.javaClass?.getDeclaredField("mPackageName")?.apply { isAccessible = true }?.get(hostInfo) as? String
+                        ?: hostInfo?.javaClass?.getMethod("getPackageName")?.invoke(hostInfo) as? String
+                }.getOrNull()
+                if (hostPkg == AAMAKER_PACKAGE || hostPkg == AARE_STANDALONE_PACKAGE) {
+                    true
+                } else {
+                    chain.proceed()
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun hookAareMapsCaptureVideoOutput(cl: ClassLoader) {
+        try {
+            val contextImpl = findClassOrNull("android.app.ContextImpl", cl) ?: return
+            val checkMethod = findDeclaredMethodOrNull(contextImpl, "checkCallingPermission", String::class.java) ?: return
+            hook(checkMethod).intercept { chain ->
+                val perm = chain.args.firstOrNull() as? String
+                if (perm == "android.permission.CAPTURE_VIDEO_OUTPUT") {
+                    val callingUid = android.os.Binder.getCallingUid()
+                    val trustedUid = resolveAamakerUid()
+                    if (trustedUid > 0 && callingUid == trustedUid) {
+                        return@intercept 0 // PackageManager.PERMISSION_GRANTED
+                    }
+                }
+                chain.proceed()
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun hookAareMediaCallerTrust(cl: ClassLoader) {
+        try {
+            val ctrlCls = findClassOrNull("androidx.media3.session.MediaSession\$ControllerInfo", cl)
+            val getPkgMethod = ctrlCls?.let { runCatching { it.getMethod("getPackageName") }.getOrNull() }
+            if (getPkgMethod != null) {
+                hook(getPkgMethod).intercept { chain ->
+                    val pkg = chain.proceed() as? String
+                    if (pkg == AAMAKER_PACKAGE || pkg == AARE_STANDALONE_PACKAGE) GEARHEAD_PACKAGE else pkg
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun resolveAamakerUid(): Int {
+        return try {
+            val ctx = Class.forName("android.app.ActivityThread")
+                .getMethod("currentApplication")
+                .invoke(null) as? android.content.Context ?: return -1
+            ctx.packageManager.getApplicationInfo(AAMAKER_PACKAGE, 0).uid
+        } catch (_: Throwable) {
+            -1
         }
     }
 
@@ -201,6 +275,55 @@ class GearheadModernXposedHook : XposedModule() {
             }
             findDeclaredMethodOrNull(activityCls, "onResume")?.let {
                 hook(it).intercept(lifecycleHooker)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * When a floating-bubble app (e.g. VietMap Live, GSpeed, Radarbot) requests `WINDOW_SERVICE`
+     * from an Application/Service context while minimized into Car OS Floating Bubble mode,
+     * redirect that `WindowManager` to the Car OS floating `VirtualDisplay` so its `TYPE_APPLICATION_OVERLAY`
+     * speed bubble renders natively at car resolution without cluttering the phone screen.
+     */
+    private fun hookThirdPartyCarFloatingOverlayContext(cl: ClassLoader, pkgName: String) {
+        try {
+            val ctxWrapperCls = findClassOrNull("android.content.ContextWrapper", cl) ?: return
+            val getSysService = findDeclaredMethodOrNull(ctxWrapperCls, "getSystemService", String::class.java) ?: return
+            val reentrancy = object : ThreadLocal<Boolean>() {
+                override fun initialValue(): Boolean = false
+            }
+            hook(getSysService).intercept { chain ->
+                val name = chain.args.firstOrNull() as? String
+                if (name != android.content.Context.WINDOW_SERVICE || reentrancy.get() == true) {
+                    return@intercept chain.proceed()
+                }
+                val self = chain.thisObject as? android.content.Context ?: return@intercept chain.proceed()
+                if (self is Activity) return@intercept chain.proceed()
+                reentrancy.set(true)
+                try {
+                    val target = android.provider.Settings.Global.getString(
+                        self.contentResolver,
+                        "aamaker_car_floating_target",
+                    )?.trim().orEmpty()
+                    if (target.startsWith("$pkgName:")) {
+                        val dispId = target.substringAfter(':').toIntOrNull() ?: -1
+                        if (dispId > 0) {
+                            val dm = self.getSystemService(android.hardware.display.DisplayManager::class.java)
+                            val disp = dm?.getDisplay(dispId)
+                            if (disp != null && disp.isValid) {
+                                val dispCtx = self.createDisplayContext(disp)
+                                val wm = dispCtx.getSystemService(android.view.WindowManager::class.java)
+                                if (wm != null) return@intercept wm
+                            }
+                        }
+                    }
+                    chain.proceed()
+                } catch (_: Throwable) {
+                    chain.proceed()
+                } finally {
+                    reentrancy.set(false)
+                }
             }
         } catch (_: Throwable) {
         }
@@ -593,6 +716,8 @@ class GearheadModernXposedHook : XposedModule() {
     companion object {
         private const val LOG_TAG = "AAMaKer-Xposed"
         private const val AAMAKER_PACKAGE = "com.aamaker.app"
+        private const val AARE_STANDALONE_PACKAGE = "net.prototux.aare"
+        private const val MAPS_PACKAGE = "com.google.android.apps.maps"
         private const val GEARHEAD_PACKAGE = "com.google.android.projection.gearhead"
         private const val GMS_PACKAGE = "com.google.android.gms"
         private const val VENDING_PACKAGE = "com.android.vending"
