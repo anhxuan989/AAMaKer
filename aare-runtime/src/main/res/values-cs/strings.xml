@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Umožňuje používat obrazovku telefonu z auta: CAR OS na telefonu přehrává dotyky provedené na obrazovce auta a zjišťuje, která aplikace je v popředí, takže obrazovka telefonu zůstává při jízdě pozastavena, pokud nezobrazuje navigační aplikaci. CAR OS nečte nic jiného.</string>
     <string name="mirror_locked_placeholder">Obrazovka telefonu je pozastavena, když je telefon uzamčen. Odemkněte telefon, aby se zobrazila.</string>
     <string name="mirror_driving_no_accessibility">Obrazovka telefonu je při jízdě pozastavena. Chcete-li zobrazovat navigační aplikace při jízdě, zapněte CAR OS v nastavení přístupnosti telefonu: řekne CAR OS, která aplikace je otevřená.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">Obrazovka telefonu potřebuje oprávnění Androidu ke snímání obrazovky. V telefonu otevřete nastavení Zvuk v autě v CAR OS, klepněte na Oprávnění ke snímání obrazovky a zvolte Celou obrazovku.</string>
     <string name="mirror_capture_failed">Android odmítl sdílet obrazovku telefonu. V telefonu znovu klepněte na Oprávnění ke snímání obrazovky v nastavení Zvuk v autě v CAR OS a zvolte Celou obrazovku.</string>
     <string name="mirror_need_accessibility">Chcete-li používat telefon z auta, zapněte CAR OS v nastavení přístupnosti telefonu.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Zpět</string>
     <string name="common_up">Nahoru</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Žádné položky</string>
     <string name="common_unsupported_screen">Tato obrazovka ještě není podporována</string>
     <string name="common_loading">Načítání</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Obrazovka auta</string>
     <string name="setup_page_car_screen_subtitle">Barvy, pozice lišty, obrazovka telefonu</string>
@@ -185,6 +183,28 @@
     <string name="setup_car_action_open_media">Otevřít mediální aplikaci</string>
     <string name="setup_car_action_open_phone">Otevřít aplikaci Telefon</string>
     <string name="setup_car_action_nothing">Nic</string>
+    <string name="setup_car_key_up">Nahoru</string>
+    <string name="setup_car_key_down">Dolů</string>
+    <string name="setup_car_key_left">Vlevo</string>
+    <string name="setup_car_key_right">Vpravo</string>
+    <string name="setup_car_key_select">Vybrat (stisk ovladače)</string>
+    <string name="setup_car_key_back">Zpět</string>
+    <string name="setup_car_key_home">Domů</string>
+    <string name="setup_car_key_menu">Nabídka</string>
+    <string name="setup_car_key_search">Hledat / hlas</string>
+    <string name="setup_car_key_call">Volat</string>
+    <string name="setup_car_key_end_call">Zavěsit</string>
+    <string name="setup_car_key_play_pause">Přehrát/pozastavit</string>
+    <string name="setup_car_key_next">Další</string>
+    <string name="setup_car_key_previous">Předchozí</string>
+    <string name="setup_car_key_volume_up">Zesílit</string>
+    <string name="setup_car_key_volume_down">Zeslabit</string>
+    <string name="setup_car_key_mute">Ztlumit</string>
+    <string name="setup_car_key_media">Média</string>
+    <string name="setup_car_key_navigation">Navigace</string>
+    <string name="setup_car_key_radio">Rádio</string>
+    <string name="setup_car_key_tel">Telefon</string>
+    <string name="setup_car_key_button">Tlačítko %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Nesouvisí s Google. Android Auto je ochranná známka společnosti Google LLC.</string>
     <string name="setup_choice_style">Styl</string>
     <string name="setup_choice_theme">Motiv</string>
@@ -209,7 +229,6 @@
     <string name="setup_switch_passenger">Režim spolujezdce: žádná omezení za jízdy (řidič nesmí obrazovku používat)</string>
     <string name="setup_switch_message_notifications">Oznámení o zprávách</string>
     <string name="setup_switch_audio_next_connection">Zvuk telefonu v autě (příští připojení)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Certifikáty telefonu</string>
     <string name="cert_hint">Hlavní jednotky kontrolují certifikát telefonu. Open-source hlavní jednotky přijímají vygenerovaný certifikát; auta se softwarem hlavní jednotky Google přijímají pouze certifikát vydaný Google, který CAR OS nemůže zahrnout. Můžete importovat certifikát, ke kterému máte právo použití (certifikát PEM + klíč PKCS#8, nebo PKCS#12). Můžete také stáhnout certifikát z nejnovější aplikace Android Auto (github.com/iscle/android-auto-certificates).</string>
@@ -229,7 +248,6 @@
     <string name="cert_p12_dialog_title">Heslo PKCS#12</string>
     <string name="cert_action_import_confirm">Importovat</string>
     <string name="cert_imported_fallback">importovaný</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Server hlavní jednotky</string>
     <string name="huserver_toggle_subtitle">Jako vývojářský režim Android Auto, pro stolní hlavní jednotku, DHU, openauto, Headunit Revived. Dostupný pouze přes adb: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -241,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">Nabídnout "Obrazovku telefonu" i tomu, kdo se zde připojí. Rizikové: uvidí obrazovku telefonu a mohou na ni klepat, nechte to tedy vypnuté, pokud hlavní jednotce nedůvěřujete.</string>
     <string name="huserver_toggle_localhost_title">Povolit localhost (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Přijmout připojení z aplikace Android Auto v prohlížeči na tomto telefonu, pro auta bez Android Auto (např. Tesla). Připojit se může jakákoli aplikace na telefonu, nechte to tedy vypnuté, pokud takovou aplikaci nepoužíváte.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Zprávy</string>
     <string name="msg_page_subtitle">Bannery a předčítání</string>
@@ -261,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Automatická odpověď</string>
     <string name="msg_toggle_autoreply_subtitle">Odpovídá lidem, kteří píšou, jednou na konverzaci za jízdu (ne skupinám)</string>
     <string name="msg_autoreply_field_label">Odpověď</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Zvuk v autě</string>
     <string name="audio_page_subtitle">Jak zvuk telefonu doputuje do auta</string>
@@ -290,7 +306,6 @@
     <string name="audio_car_mic_ready">Připraveno: zapnutí či vypnutí platí hned, i během připojení.</string>
     <string name="audio_car_mic_needs_android10">Vyžaduje Android 10 nebo novější.</string>
     <string name="audio_car_mic_needs_shizuku">Vyžaduje spuštěné Shizuku povolené pro CAR OS (viz metodu Shizuku výše).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Obrazovka telefonu</string>
     <string name="phone_toggle_enable_title">Obrazovka telefonu v autě</string>
@@ -299,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Zapněte CAR OS v Přístupnosti. Nahrané aplikace mohou nejprve potřebovat "Povolit omezená nastavení" v informacích o aplikaci CAR OS</string>
     <string name="phone_hint_touch_capture">Obraz používá oprávnění ke snímání obrazovky (stránka Zvuk v autě, zvolte Celou obrazovku).</string>
     <string name="phone_app_row_subtitle">Vlastní obrazovka telefonu, pro aplikace, které CAR OS nemůže hostovat</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Hlasový asistent</string>
     <string name="assistant_page_subtitle">Co otevírá tlačítko hlasu</string>
@@ -311,7 +325,6 @@
     <string name="assistant_hint">Tlačítko hlasu na volantu a mikrofon na liště otevírají tohoto asistenta. Nejlépe funguje asistent s aplikací pro auto, jako je Lapin.</string>
     <string name="assistant_car_screen_toggle_title">Otevírat asistenty bez aplikace pro auto na obrazovce auta</string>
     <string name="assistant_car_screen_toggle_subtitle">Při zaparkování zobrazí hlasové rozhraní asistenta na obrazovce auta místo na telefonu. Během jízdy se otevře na telefonu, pokud není zapnutý režim spolujezdce. Vyžaduje root nebo Shizuku.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Připojení k autu</string>
     <string name="notif_action_stop">Zastavit</string>
@@ -366,7 +379,6 @@
     <string name="notif_navigation_no_app_text">V autě není navigační aplikace</string>
     <string name="notif_assistant_title">Asistent</string>
     <string name="notif_assistant_choose_text">Vyberte hlasového asistenta v nastavení CAR OS na telefonu</string>
-    <string name="notif_assistant_no_car_screen">%1$s nemá obrazovku pro auto: otevřel se na telefonu</string>
     <string name="notif_assistant_cant_open">%1$s nelze otevřít. Vyberte jiného asistenta v nastavení CAR OS</string>
     <string name="notif_parked_only_title">Nedostupné za jízdy</string>
     <string name="notif_parked_only_text">Zaparkujte, abyste to mohli použít</string>
@@ -375,11 +387,9 @@
     <string name="notif_clear_all">Vymazat vše</string>
     <string name="notif_new_message_placeholder">Nová zpráva</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Aplikace</string>
     <string name="dash_menu_home">Domů</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Žádná navigační aplikace</string>
     <string name="nav_dashboard_where_to">Kam?</string>
@@ -388,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s je aplikace telefonu: její mapa se otevře na celou obrazovku.</string>
     <string name="nav_guidance_on_phone">%1$s, na telefonu</string>
     <string name="nav_next_step_then">Pak</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Hudba</string>
     <string name="media_nothing_playing">Nic se nepřehrává</string>
@@ -413,7 +422,6 @@
     <string name="media_action_pause">Pauza</string>
     <string name="media_action_play">Přehrát</string>
     <string name="media_queue_empty">Fronta je prázdná</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Udělte CAR OS přístup k oznámením v telefonu, abyste zde viděli zprávy</string>
     <string name="msg_listener_not_ready">Zatím tu nic není</string>
@@ -427,10 +435,8 @@
     <string name="msg_reply_hint">Zpráva pro %1$s</string>
     <string name="msg_message_count_one">1 zpráva</string>
     <string name="msg_message_count_many">%1$d zpráv</string>
-
     <string name="assistant_mic_label">Asistent</string>
     <string name="assistant_listening">Poslouchání…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Poslední</string>
     <string name="phone_tab_contacts">Kontakty</string>
@@ -458,14 +464,11 @@
     <string name="dash_event_navigate">Navigovat</string>
     <string name="dash_latest_label">Nejnovější</string>
     <string name="cluster_arrival_time">Příjezd %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">Vyhledávání je dostupné po zaparkování</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Aplikace na obrazovce auta (pokročilé)</string>
     <string name="standalone_section_warning">Toto nejsou aplikace Android Auto: CAR OS zobrazuje jejich běžnou obrazovku telefonu, ve výchozím nastavení jen při zaparkování, a vyžaduje root nebo Shizuku. Používáte na vlastní riziko.</string>
@@ -507,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Rychlost, rychlostní stupeň a senzory z vozu naživo</string>
     <string name="setup_page_about_title">O aplikaci</string>
     <string name="setup_page_about_subtitle">Co je CAR OS, odkazy na projekt a kdo pomohl s jeho vývojem</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Připojte se k autu pro zobrazení jeho dat.</string>
     <string name="car_data_section_car">Auto</string>
@@ -562,7 +564,6 @@
     <string name="car_data_app_label">Data vozu</string>
     <string name="car_data_show_in_car_title">Zobrazit na obrazovce auta</string>
     <string name="car_data_show_in_car_subtitle">Pro tato živá data přidejte v autě diagnostickou aplikaci</string>
-
     <!-- about: stránka O aplikaci -->
     <string name="about_section_what_title">Co je CAR OS</string>
     <string name="about_text">CAR OS je open-source reimplementace telefonní strany Android Auto: hovoří s hlavní jednotkou auta přímo pomocí projekčního protokolu Android Auto, sama vykresluje obrazovku auta a spouští navigační, mediální a zprávové aplikace bez potřeby Služeb Google Play.</string>
@@ -579,7 +580,6 @@
     <string name="about_section_oss_title">Open-source komponenty</string>
     <string name="about_oss_libraries_title">Knihovny</string>
     <string name="about_oss_protocol_title">Definice protokolu</string>
-
     <string name="obd_adapter_title">Číst adaptér OBD2</string>
     <string name="obd_adapter_subtitle">Adaptér ELM327 spárovaný přes Bluetooth, čtený, když je auto připojené: data motoru, která auto CAR OS neposílá. Jen čtení: CAR OS do auta nikdy nic nezapisuje.</string>
     <string name="obd_simulated_title">Simulovaný adaptér OBD2 (ladění)</string>
@@ -606,7 +606,7 @@
     <string name="vehicles_import">Importovat soubor…</string>
     <string name="vehicles_template">Napsat šablonu</string>
     <string name="vehicles_builtin_fixes_title">Vestavěné opravy pro auta</string>
-    <string name="vehicles_builtin_fixes_subtitle">Opravy, které CAR OS dodává pro konkrétní jednotky: bez bezdrátového připojení tam, kde selhává, velikost videa, hlas navigace, elektromobily, tvar pixelů obrazovky, název položky Ukončit. Vypnuto: každé auto funguje jako dřív. Pravidlo ve vehicles.json je může zapnout pro jedno auto (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Opravy, které CAR OS dodává pro konkrétní jednotky: bez bezdrátového připojení tam, kde selhává, velikost videa, hlas navigace, elektromobily, tvar pixelů obrazovky, název položky Ukončit, Wi-Fi, která pokaždé mění název. Vypnuto: každé auto funguje jako dřív. Pravidlo ve vehicles.json je může zapnout pro jedno auto (builtInFixes).</string>
     <string name="quirks_section_title">Zvláštnosti auta</string>
     <string name="quirks_subtitle">Toto, je seznam zvláštností.</string>
     <string name="quirks_hint">Přepíše zvláštnosti ze souboru vehicles.json pro jedno auto: jednotku připojenou jako poslední. Automaticky zachová to, co o něm říkají vestavěné opravy pro auta a váš vehicles.json. Ostatní auta nejsou ovlivněna.</string>
@@ -633,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automaticky: připojí se bezdrátově, pokud vestavěné opravy pro auta nebo váš vehicles.json neříkají, že to tato jednotka neumí. Povolit: připojí se bezdrátově i tehdy. Blokovat: k tomuto autu se bezdrátově nikdy nepřipojí; ostatní auta a přepínač Bezdrátově nejsou ovlivněny.</string>
     <string name="quirks_wireless_allow">Povolit</string>
     <string name="quirks_wireless_block">Blokovat</string>
+    <string name="quirks_changing_wifi_title">Pokaždé nový název Wi-Fi</string>
+    <string name="quirks_changing_wifi_subtitle">Pro neoriginální obrazovky, jejichž Wi-Fi se při každém připojení jmenuje jinak (carplay_wifi_…). Zapnuto: počká, až telefon tuto síť uvidí, než požádá Android o připojení, a zkouší to znovu asi tři minuty, dokud je obrazovka připojená přes Bluetooth. Vypnuto: jako u každého auta.</string>
     <string name="quirks_force_electric_title">Vynutit elektromobil</string>
     <string name="quirks_force_electric_subtitle">Zapnuto: aplikacím oznámí, že auto je elektromobil, i když nehlásí typ paliva nebo hlásí neznámý. Vypnuto: použije se to, co auto hlásí.</string>
     <string name="quirks_exit_to_car_title">Položka Zpět na obrazovku auta</string>
@@ -724,7 +726,6 @@
     <string name="carapp_error_google_only">%1$s akceptuje pouze Android Auto od Googlu. Musí povolit CAR OS (viz seznam aplikací na telefonu).</string>
     <string name="carapp_error_cant_start">%1$s se nepodařilo spustit: %2$s</string>
     <string name="dash_card_home">Domov</string>
-
     <!-- home: akce a dlaždice chytré domácnosti (stránka v telefonu, karta v autě a aplikace) -->
     <string name="home_app_label">Domov</string>
     <string name="home_page_title">Akce domova</string>
@@ -868,7 +869,6 @@
     <string name="aa_confirm_title">Zakázat Android Auto?</string>
     <string name="aa_confirm_text">CAR OS zakáže Google Android Auto pro tohoto uživatele přes Shizuku (pm disable-user). Aplikace se zastaví, zmizí ze seznamu aplikací a při připojení auta už nereaguje, takže auto si vždy vezme CAR OS.\n\nNic se neodinstaluje a data zůstávají zachována. Auta, aplikace nebo funkce, které potřebují Google Android Auto, nebudou fungovat, dokud ho zde tlačítkem znovu nepovolíte.</string>
     <string name="aa_confirm_action">Zakázat</string>
-
     <string name="setup_section_companion">Bezdrátově na jedno klepnutí</string>
     <string name="setup_companion_hint">Přiřadit auto, ke kterému jste se už bezdrátově připojili: Android pak spustí CAR OS, jakmile se připojí Bluetooth tohoto auta, i když je telefon v kapse. Android se u každého auta jednou zeptá na potvrzení.</string>
     <string name="setup_companion_empty">Jednou se bezdrátově připojte k autu a pak se sem vraťte a přiřaďte ho.</string>
@@ -876,10 +876,8 @@
     <string name="setup_action_associate">Přiřadit</string>
     <string name="setup_toggle_companion_shizuku_title">Schvalovat Wi-Fi auta přes Shizuku</string>
     <string name="setup_toggle_companion_shizuku_subtitle">U přiřazených aut odpovídá na otázku Androidu „připojit se k zařízení“ Shizuku, takže se už znovu neobjeví. Síť auta zůstává vlastní sítí CAR OS, nikdy internetovým připojením telefonu. Vyžaduje běžící Shizuku a povolené CAR OS v něm.</string>
-
     <string name="setup_toggle_auto_pair_title">Automaticky párovat Bluetooth auta</string>
     <string name="setup_toggle_auto_pair_subtitle">Pro hovory: když se auto, se kterým telefon není párováno, pokusí párovat přes Android Auto, CAR OS se s ním spáruje přes Shizuku místo dialogu Androidu, pokud se kód shoduje s tím, který auto odeslalo. Nikdy s žádným jiným zařízením. Vyžaduje běžící Shizuku a povolené CAR OS v něm.</string>
-
     <string name="calibration_title">Kalibrace dotykové obrazovky</string>
     <string name="calibration_intro">Pokud se dotyky na obrazovce auta projevují na špatném místě, změřte dotykovou obrazovku tohoto auta: v telefonu nastavíte viditelnou oblast a pak se dotknete 4 terčů na obrazovce auta. Dělejte to při stání.</string>
     <string name="calibration_not_connected">Připojte se k autu, abyste mohli kalibrovat jeho dotykovou obrazovku.</string>
@@ -913,6 +911,8 @@
     <string name="calibration_car_target">Dotkněte se středu terče %1$d</string>
     <string name="calibration_car_target_retry">Dotkněte se znovu terče %1$d</string>
     <string name="calibration_car_verify">Dotkněte se zeleného terče, abyste tuto kalibraci zachovali (%1$d s)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="notif_assistant_no_car_screen">%1$s nemá obrazovku pro auto: otevřel se na telefonu</string>
     <string name="setup_toggle_location_off_always_title">I když byla zapnutá už dříve</string>
     <string name="setup_toggle_location_off_always_subtitle">Vypne polohu, i když byla při připojení auta již zapnutá. Jinak se vypne pouze poloha zapnutá systémem CAR OS.</string>
     <string name="carapp_error_stopped_repeatedly">%1$s spadlo třikrát za sebou a již nebude restartováno</string>

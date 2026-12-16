@@ -1,6 +1,7 @@
 package net.prototux.aare.ui.car
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,22 +71,28 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -94,12 +101,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.horizontalScroll
@@ -120,10 +131,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import net.prototux.aare.ui.theme.OverMap
 import net.prototux.aare.R
+import net.prototux.aare.car.CarData
 import net.prototux.aare.host.templates.CarKeyboard
 import net.prototux.aare.host.templates.CarTextField
 import net.prototux.aare.host.templates.KeyboardMode
 import net.prototux.aare.host.templates.KeyboardSink
+import kotlin.math.roundToInt
 import net.prototux.aare.notify.PhoneGuidance
 import net.prototux.aare.ui.theme.carBackdrop
 import net.prototux.aare.ui.theme.CarTheme
@@ -152,19 +165,34 @@ fun CarShell(
     modifier: Modifier = Modifier,
 ) {
     when (state.layout) {
-        CarLayout.DOCK -> { DockShell(state, actions, appContent, navMap, floatingBubbleContent, overlay, modifier); return }
-        CarLayout.CLASSIC -> { ClassicShell(state, actions, appContent, navMap, floatingBubbleContent, overlay, modifier); return }
+        CarLayout.DOCK -> { DockShell(state, actions, appContent, navMap, floatingBubbleContent, overlay, modifier.rotaryWrap()); return }
+        CarLayout.CLASSIC -> { ClassicShell(state, actions, appContent, navMap, floatingBubbleContent, overlay, modifier.rotaryWrap()); return }
         CarLayout.TASKBAR -> Unit
     }
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().carBackdrop()) {
-        BoxWithConstraints(Modifier.fillMaxSize().then(modifier)) {
+        BoxWithConstraints(Modifier.fillMaxSize().then(modifier).rotaryWrap()) {
             val portrait = maxHeight > maxWidth
             // The visible area, not LocalConfiguration: that is the whole codec frame, margins included.
             val area = DpSize(maxWidth, maxHeight)
-            // Permanently pin the AARE navigation dock across all screens (Dashboard, Launcher, and Apps)
-            // so users can always navigate Back, open the App Grid, go Home, and switch apps seamlessly
-            // without any overlay covering app UI!
-            if (portrait || state.railBottom) {
+            // A layout may hide the rail on the dashboard, only where keys stand in for it: a screen
+            // without touch (known as the car connects), or a knob seen turning on a touch screen.
+            if (railHiddenForLayout(state.layoutHidesRail, CarFocusVisibility.touchscreen, CarFocusVisibility.rotary)) {
+                Box(Modifier.fillMaxSize()) {
+                    ContentArea(state, actions, appContent, navMap, Modifier.fillMaxSize())
+                    floatingBubbleContent(Modifier.fillMaxSize())
+                }
+            } else if (state.barHideable) {
+                // The bar hidden behind its button (a setting): the content takes the whole screen.
+                Box(Modifier.fillMaxSize()) {
+                    ContentArea(state, actions, appContent, navMap, Modifier.fillMaxSize())
+                    floatingBubbleContent(Modifier.fillMaxSize())
+                }
+                val bottom = portrait || state.railBottom
+                val side = when { bottom -> Alignment.BottomCenter; state.railOnRight -> Alignment.CenterEnd; else -> Alignment.CenterStart }
+                HiddenBar(state, actions, area, barButtonDefaultX(bottom, state.railOnRight), side) {
+                    Rail(state, actions, horizontal = bottom, area)
+                }
+            } else if (portrait || state.railBottom) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ContentArea(state, actions, appContent, navMap, Modifier.fillMaxSize())
@@ -182,6 +210,7 @@ fun CarShell(
                     if (state.railOnRight) Rail(state, actions, horizontal = false, area)
                 }
             }
+            OverMap { DashLayoutPicker(state, actions) }
             overlay(Modifier.align(Alignment.BottomCenter))
             OverMap { NoticeOverlay(state, actions, Modifier.align(Alignment.TopCenter)) }
             CallOverlay(state, actions, Modifier.align(Alignment.TopCenter))
@@ -215,17 +244,25 @@ internal fun ContentArea(
         CarScreen.Launcher -> 1
         is CarScreen.App -> 2
     }
+    LaunchedEffect(contentFocused, state.screen, state.layoutPickerOpen) {
+        if (contentFocused || !CarFocusVisibility.rotary || state.layoutPickerOpen) return@LaunchedEffect
+        delay(FOCUS_LOST_GRACE_MS)
+        if (RotaryAreas.focused() == null) {
+            val ok = runCatching { focusEntry.requestFocus(); true }.getOrDefault(false)
+            android.util.Log.d("AareFocus", "screen ${state.screen}: focus fell off the screen, back into the content (ok=$ok)")
+        }
+    }
     AnimatedContent(
         targetState = screenKind,
         transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
         modifier = modifier.fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }
-            .focusRequester(focusEntry).focusGroup(),
+            .focusRequester(focusEntry).rotaryArea(),
         label = "screen",
     ) { kind ->
         when (kind) {
             0 -> if (launcherHome) Launcher(state, actions, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize()) {
                 Wallpaper(state, Modifier.fillMaxSize())
-                Dashboard(state, actions, navMap, Modifier.fillMaxSize().padding(gutter))
+                Dashboard(state, actions, navMap, Modifier.fillMaxSize(), gutter)
             }
             1 -> Launcher(state, actions, Modifier.fillMaxSize())
             else -> AppWorkspace(
@@ -234,7 +271,7 @@ internal fun ContentArea(
                 appContent = appContent,
                 fallback = {
                     if (launcherHome) Launcher(state, actions, Modifier.fillMaxSize())
-                    else Dashboard(state, actions, navMap, Modifier.fillMaxSize().padding(gutter))
+                    else Dashboard(state, actions, navMap, Modifier.fillMaxSize(), gutter)
                 },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -286,12 +323,6 @@ internal fun AppWorkspace(
     val restRatio = state.splitRatio.coerceIn(0.22f, 0.78f)
     var dragRatio by remember(totalSpan, portrait) { mutableStateOf<Float?>(null) }
     val handleRatio = dragRatio?.let { clampDragRatio(totalSpan, it) } ?: restRatio
-
-    val leftOrTopFocused = if (reversed) {
-        state.focusedPane == CarPane.SECONDARY
-    } else {
-        state.focusedPane == CarPane.PRIMARY && !picking
-    }
 
     Layout(
         modifier = modifier
@@ -353,81 +384,39 @@ internal fun AppWorkspace(
                     }
                 }
 
-                // Child 2: Idle divider strip — 1 tap activates Resize Mode!
+                // Child 2: Ultra-minimalist center handle pill over the 2.dp seam (Project Rule #2) — 1 tap activates Resize Mode!
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(if (resizing) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceContainerLowest)
-                        .carAdjustable(RoundedCornerShape(8.dp)) { step ->
+                        .carAdjustable(RoundedCornerShape(percent = 50)) { step ->
                             actions.commitSplitRatio(stepSplitRatio(restRatio, step))
                         }
-                        .carClickable(RoundedCornerShape(4.dp)) {
+                        .carClickable(RoundedCornerShape(percent = 50)) {
                             state.splitResizing = true
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (!portrait) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(
-                                Modifier
-                                    .width(4.dp)
-                                    .height(36.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (resizing || leftOrTopFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                            )
-                            if (secondary != null && !picking && canOpenBeside(primary.kind)) {
-                                Box(
-                                    Modifier
-                                        .size(20.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.90f))
-                                        .carClickable(CircleShape) { actions.swapSplitPanes() },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SwapHoriz,
-                                        contentDescription = stringResource(R.string.car_split_swap),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-                            }
-                            Box(
-                                Modifier
-                                    .width(4.dp)
-                                    .height(36.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (resizing || (!leftOrTopFocused && secondary != null && !picking)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                            )
-                        }
+                    val pillColor = if (resizing) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.90f)
                     } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(Modifier.height(4.dp).width(36.dp).clip(RoundedCornerShape(2.dp)).background(if (resizing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
-                            if (secondary != null && !picking && canOpenBeside(primary.kind)) {
-                                Box(
-                                    Modifier
-                                        .size(20.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.90f))
-                                        .carClickable(CircleShape) { actions.swapSplitPanes() },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SwapVert,
-                                        contentDescription = stringResource(R.string.car_split_swap),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-                            }
-                            Box(Modifier.height(4.dp).width(36.dp).clip(RoundedCornerShape(2.dp)).background(if (resizing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
-                        }
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    }
+                    if (!portrait) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(pillColor),
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .width(22.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(pillColor),
+                        )
                     }
                 }
 
@@ -436,6 +425,7 @@ internal fun AppWorkspace(
                     val leftId = if (reversed) secondary?.id else primary.id
                     val rightId = if (reversed) primary.id else secondary?.id
                     val canSaveShortcut = leftId != null && rightId != null && leftId != rightId
+                    val canSwap = secondary != null && !picking && canOpenBeside(primary.kind)
                     val isPairSaved = canSaveShortcut && state.splitShortcuts.any {
                         it.matchesActivePair(leftId, rightId, state.apps)
                     }
@@ -444,6 +434,8 @@ internal fun AppWorkspace(
                         restRatio = restRatio,
                         dragRatio = dragRatio,
                         handleRatio = handleRatio,
+                        canSwap = canSwap,
+                        onSwapPanes = actions::swapSplitPanes,
                         canSaveShortcut = canSaveShortcut,
                         isPairSaved = isPairSaved,
                         onToggleSaveShortcut = actions::toggleCurrentSplitPairShortcut,
@@ -451,6 +443,7 @@ internal fun AppWorkspace(
                         onCommitRatio = { raw ->
                             actions.commitSplitRatio(raw)
                             dragRatio = null
+                            state.splitResizing = false
                         },
                         onExitResize = {
                             dragRatio = null
@@ -472,7 +465,7 @@ internal fun AppWorkspace(
             }
         } else {
             val totalPx = if (isPortrait) h else w
-            val divPx = SPLIT_DIVIDER_WIDTH.roundToPx().coerceIn(4, (totalPx / 4).coerceAtLeast(4))
+            val divPx = 2.dp.roundToPx().coerceIn(1, (totalPx / 8).coerceAtLeast(1))
             val usablePx = (totalPx - divPx).coerceAtLeast(2)
             val firstSpan = (usablePx * restRatio).toInt().coerceIn(1, usablePx - 1)
             val secondSpan = (usablePx - firstSpan).coerceAtLeast(1)
@@ -486,8 +479,10 @@ internal fun AppWorkspace(
             val pSecondary = measurables[1].measure(
                 if (isPortrait) Constraints.fixed(w, secondarySpan) else Constraints.fixed(secondarySpan, h),
             )
+            val hitThicknessPx = 20.dp.roundToPx().coerceAtMost(totalPx)
+            val hitLengthPx = 48.dp.roundToPx().coerceAtMost(if (isPortrait) w else h)
             val pDivider = measurables[2].measure(
-                if (isPortrait) Constraints.fixed(w, divPx) else Constraints.fixed(divPx, h),
+                if (isPortrait) Constraints.fixed(hitLengthPx, hitThicknessPx) else Constraints.fixed(hitThicknessPx, hitLengthPx),
             )
             val pResizeOverlay = if (measurables.size >= 4) {
                 measurables[3].measure(Constraints.fixed(w, h))
@@ -495,6 +490,7 @@ internal fun AppWorkspace(
                 null
             }
             val handlePos = (usablePx * handleRatio).toInt().coerceIn(0, usablePx)
+            val seamCenter = handlePos + divPx / 2
 
             layout(w, h) {
                 if (!isPortrait) {
@@ -505,7 +501,9 @@ internal fun AppWorkspace(
                         pSecondary.placeRelative(0, 0)
                         pPrimary.placeRelative(firstSpan + divPx, 0)
                     }
-                    pDivider.placeRelative(handlePos, 0)
+                    val divX = (seamCenter - hitThicknessPx / 2).coerceIn(0, (w - hitThicknessPx).coerceAtLeast(0))
+                    val divY = ((h - hitLengthPx) / 2).coerceAtLeast(0)
+                    pDivider.placeRelative(divX, divY)
                 } else {
                     if (!reversed) {
                         pPrimary.placeRelative(0, 0)
@@ -514,7 +512,9 @@ internal fun AppWorkspace(
                         pSecondary.placeRelative(0, 0)
                         pPrimary.placeRelative(0, firstSpan + divPx)
                     }
-                    pDivider.placeRelative(0, handlePos)
+                    val divX = ((w - hitLengthPx) / 2).coerceAtLeast(0)
+                    val divY = (seamCenter - hitThicknessPx / 2).coerceIn(0, (h - hitThicknessPx).coerceAtLeast(0))
+                    pDivider.placeRelative(divX, divY)
                 }
                 pResizeOverlay?.placeRelative(0, 0)
             }
@@ -535,6 +535,8 @@ private fun SplitResizeOverlay(
     restRatio: Float,
     dragRatio: Float?,
     handleRatio: Float,
+    canSwap: Boolean = false,
+    onSwapPanes: () -> Unit = {},
     canSaveShortcut: Boolean = false,
     isPairSaved: Boolean = false,
     onToggleSaveShortcut: () -> Unit = {},
@@ -551,6 +553,13 @@ private fun SplitResizeOverlay(
 
     val pctFirst = (handleRatio * 100f).toInt().coerceIn(0, 100)
     val pctSecond = (100 - pctFirst).coerceIn(0, 100)
+
+    LaunchedEffect(dragRatio) {
+        if (dragRatio == null) {
+            kotlinx.coroutines.delay(3_500L)
+            latestOnExit()
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Layout(
@@ -601,12 +610,12 @@ private fun SplitResizeOverlay(
                     }
                 },
             content = {
-                // Highlighted guide bar + floating handle pill with chevrons & live ratio
+                // Compact guide line + slim handle pill with chevrons & live ratio
                 Box(contentAlignment = Alignment.Center) {
                     if (!portrait) {
                         Box(
                             Modifier
-                                .width(4.dp)
+                                .width(2.dp)
                                 .fillMaxHeight()
                                 .background(MaterialTheme.colorScheme.primary),
                         )
@@ -614,28 +623,28 @@ private fun SplitResizeOverlay(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .height(4.dp)
+                                .height(2.dp)
                                 .background(MaterialTheme.colorScheme.primary),
                         )
                     }
                     Row(
                         Modifier
                             .clip(RoundedCornerShape(percent = 50))
-                            .background(MaterialTheme.colorScheme.primary)
-                            .border(2.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(percent = 50))
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f))
+                            .border(1.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(percent = 50))
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(1.dp),
                     ) {
                         Icon(
                             imageVector = if (portrait) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronLeft,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = "$pctFirst:$pctSecond",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimary,
                             maxLines = 1,
                         )
@@ -643,7 +652,7 @@ private fun SplitResizeOverlay(
                             imageVector = if (portrait) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(14.dp),
                         )
                     }
                 }
@@ -668,40 +677,73 @@ private fun SplitResizeOverlay(
             }
         }
 
-        // Minimalist bottom pill shown ONLY while in Resize Mode: 1 tap saves or removes this split pair as a shortcut!
-        if (canSaveShortcut && dragRatio == null) {
+        // Minimalist bottom action pills shown ONLY while in Resize Mode: Swap panes & Save/remove split shortcut!
+        if ((canSwap || canSaveShortcut) && dragRatio == null) {
             val pillShape = RoundedCornerShape(percent = 50)
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 14.dp)
-                    .clip(pillShape)
-                    .background(
-                        if (isPairSaved) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f)
-                        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f),
-                    )
-                    .border(
-                        1.dp,
-                        if (isPairSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        pillShape,
-                    )
-                    .carClickable(pillShape, onClick = onToggleSaveShortcut)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = if (isPairSaved) Icons.Rounded.Check else Icons.Rounded.Add,
-                    contentDescription = null,
-                    tint = if (isPairSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(if (isPairSaved) R.string.split_shortcut_saved_pill else R.string.split_shortcut_save_pill),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isPairSaved) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
+                if (canSwap) {
+                    Row(
+                        Modifier
+                            .clip(pillShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, pillShape)
+                            .carClickable(pillShape, onClick = onSwapPanes)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (portrait) Icons.Rounded.SwapVert else Icons.Rounded.SwapHoriz,
+                            contentDescription = stringResource(R.string.car_split_swap),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.car_split_swap),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (canSaveShortcut) {
+                    Row(
+                        Modifier
+                            .clip(pillShape)
+                            .background(
+                                if (isPairSaved) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f)
+                                else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f),
+                            )
+                            .border(
+                                1.dp,
+                                if (isPairSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                pillShape,
+                            )
+                            .carClickable(pillShape, onClick = onToggleSaveShortcut)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (isPairSaved) Icons.Rounded.Check else Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = if (isPairSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(if (isPairSaved) R.string.split_shortcut_saved_pill else R.string.split_shortcut_save_pill),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isPairSaved) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
@@ -870,7 +912,7 @@ private fun SplitAppPicker(
 }
 
 /** Calls [onTouch] for every finger put down here, before the content gets it and without taking it. */
-private fun Modifier.onTouched(onTouch: () -> Unit): Modifier = pointerInput(Unit) {
+internal fun Modifier.onTouched(onTouch: () -> Unit): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) if (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.changedToDown() }) onTouch()
     }
@@ -1013,19 +1055,21 @@ private fun RailContent(state: CarUiState, actions: CarActions, horizontal: Bool
             }
         }
     }
-    // Merged Home & App List button:
-    // - On Home (Dashboard): shows App List button -> opens Launcher
-    // - On App List (Launcher) or inside an App: shows Home button -> returns to Home (Dashboard); long-press inside an App opens App List directly
     val homeOrAppsBtn: @Composable () -> Unit = {
         val onHome = state.screen == CarScreen.Dashboard
+        val longClickAction: (() -> Unit)? = when {
+            state.screen is CarScreen.App -> ({ actions.openLauncher() })
+            state.canPickDashLayout() -> ({ state.openLayoutPicker(actions) })
+            else -> null
+        }
         RailButton(
             icon = if (onHome) Icons.Rounded.Apps else Icons.Rounded.Home,
             label = stringResource(if (onHome) R.string.dash_menu_apps else R.string.dash_menu_home),
             selected = false,
             size = ctrlBtnSize,
             iconSize = ctrlIconSize,
-            onLongClick = if (state.screen is CarScreen.App) ({ actions.openLauncher() }) else null,
-            onLongClickLabel = stringResource(R.string.dash_menu_apps),
+            onLongClick = longClickAction,
+            onLongClickLabel = if (state.screen is CarScreen.App) stringResource(R.string.dash_menu_apps) else null,
         ) {
             if (onHome) actions.openLauncher() else actions.goHome()
         }
@@ -1056,7 +1100,7 @@ private fun RailContent(state: CarUiState, actions: CarActions, horizontal: Bool
     }
     if (horizontal) {
         Row(
-            Modifier.fillMaxWidth().height(railSize).background(container).padding(horizontal = outerPadding),
+            Modifier.fillMaxWidth().height(railSize).background(container).padding(horizontal = outerPadding).rotaryArea(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val driverEnd: @Composable () -> Unit = {
@@ -1086,7 +1130,7 @@ private fun RailContent(state: CarUiState, actions: CarActions, horizontal: Bool
     } else {
         val fit = sideRailFit(area.height - 32.dp)
         Column(
-            Modifier.fillMaxHeight().width(railSize).background(container).padding(vertical = outerPadding),
+            Modifier.fillMaxHeight().width(railSize).background(container).padding(vertical = outerPadding).rotaryArea(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Short on room: only the clock stays, the rest (and the network icons) give up their place.
@@ -1333,71 +1377,122 @@ internal fun Dashboard(
     actions: CarActions,
     navMap: @Composable (CarAppEntry, Modifier) -> Unit,
     modifier: Modifier,
+    /** The space around the cards by default; a layout's own Border replaces it (see dashSpacing). */
+    padding: Dp,
 ) {
     val gutter = LocalCarDimens.current.gutter
     // Whether the OBD2 adapter is reading (the car card), without redrawing the dashboard on every reading.
     val obdReading by remember { net.prototux.aare.obdapp.ObdApp.snapshot.map { it.readings != null }.distinctUntilChanged() }.collectAsState(false)
+    val car by CarData.state.collectAsState()
     // The map and the music always have something to show (a "where to?", "nothing playing").
-    val shown: (DashCard) -> Boolean = { card ->
-        when (card) {
-            DashCard.MAP, DashCard.MEDIA -> true
-            DashCard.CALENDAR -> state.nextEvents.isNotEmpty()
-            DashCard.NOTIFICATION -> state.history.isNotEmpty()
-            DashCard.WEATHER -> state.weather != null
-            DashCard.HOME -> !state.home.isEmpty
-            DashCard.CAR -> obdReading
+    val hasContent: (String) -> Boolean = { id ->
+        when (id) {
+            DashCard.MAP.id, DashCard.MEDIA.id -> true
+            DashCard.CALENDAR.id -> state.nextEvents.isNotEmpty()
+            DashCard.NOTIFICATION.id -> state.history.isNotEmpty()
+            DashCard.WEATHER.id -> state.weather != null
+            DashCard.HOME.id -> !state.home.isEmpty
+            DashCard.CAR.id -> obdReading
+            DashCard.TRIP.id -> state.guiding()
+            DashCard.CLOCK.id, DashCard.PHONE.id -> true
+            DashCard.SPEED.id -> car.speed != null
+            DashCard.VEHICLE.id -> car.hasVehicleData()
+            DashCard.QUEUE.id -> state.mediaQueue.isNotEmpty()
+            DashCard.VISUALIZER.id -> state.nowPlaying?.playing == true && !state.drivingRestricted
+            else -> false
         }
     }
-    // Keyed by card, so reordering moves a card instead of re-creating it: the map card keeps the
-    // navigation app's surface (when it stays in the same row or column).
-    val slot: @Composable (DashCard, Modifier, Boolean) -> Unit = { card, m, compact -> key(card) { DashSlot(card, state, actions, navMap, m, compact) } }
-    // The user's cards in order (Settings > Dashboard), as many as the screen has room for: the
-    // first gets the big space, or the map wherever it is with Map always big.
+    val known: (String) -> Boolean = { id -> DashCard.entries.any { it.id == id } }
+    // The whole area, not padded by the caller: a layout's Border can be narrower than [padding], and
+    // a card laid out past its parent's edge would be cut short and miss touches there.
     BoxWithConstraints(modifier) {
-        val narrow = maxWidth < 560.dp
-        if (maxHeight > maxWidth * 1.2f && maxHeight >= 700.dp) {
-            // portrait screens (720x1280, 1080x1920…): the cards stacked, the first two sharing the height
-            val layout = dashboardLayout(state.dashboardCards, 3, state.dashboardMapBig, shown)
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gutter)) {
-                layout.cards.forEachIndexed { i, card ->
-                    slot(card, when (layout.rank(i)) {
-                        0 -> Modifier.weight(1.6f).fillMaxWidth()
-                        1 -> Modifier.weight(1f).fillMaxWidth()
-                        else -> Modifier.fillMaxWidth().height(180.dp)
-                    }, false)
-                }
-            }
-        } else if (narrow) {
-            // small screens: one big card, the other as a strip
-            val layout = dashboardLayout(state.dashboardCards, 2, state.dashboardMapBig, shown)
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gutter)) {
-                layout.cards.forEachIndexed { i, card ->
-                    val rank = layout.rank(i)
-                    slot(card, if (rank == 0) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(112.dp), rank > 0)
-                }
-            }
-        } else if (maxWidth > maxHeight * 2.1f) {
-            // very wide screens (1920x720, 2560x720…): three cards side by side, like Android Auto's
-            val layout = dashboardLayout(state.dashboardCards, 3, state.dashboardMapBig, shown)
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gutter)) {
-                layout.cards.forEachIndexed { i, card ->
-                    slot(card, Modifier.weight(when (layout.rank(i)) { 0 -> 1.6f; 1 -> 1f; else -> 0.9f }).fillMaxHeight(), false)
-                }
-            }
-        } else {
-            // the big card, and the others stacked beside it, the first of them taller
-            val layout = dashboardLayout(state.dashboardCards, 3, state.dashboardMapBig, shown)
-            val cards = layout.cards
-            val bigSlot: @Composable RowScope.() -> Unit = { slot(cards[layout.big], Modifier.weight(1.65f).fillMaxHeight(), false) }
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gutter)) {
-                if (layout.bigFirst) bigSlot()
-                if (cards.size > 1) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gutter)) {
-                    cards.filterIndexed { i, _ -> i != layout.big }.forEachIndexed { i, card ->
-                        slot(card, Modifier.weight(if (i == 0 && cards.size > 2) 1.3f else 1f).fillMaxWidth(), false)
+        val pad = padding.value
+        val w = maxWidth.value - 2 * pad
+        val h = maxHeight.value - 2 * pad
+        val key = state.headUnitKey
+        // The phone's layout editor draws at this size: the screen minus the rail and margins.
+        if (key != null) LaunchedEffect(key, w.roundToInt(), h.roundToInt()) {
+            val next = state.dashLayouts.rememberContentSize(key, w.roundToInt(), h.roundToInt())
+            if (next !== state.dashLayouts) actions.saveDashLayouts(next.toJson())
+        }
+        // The layout editor (opened from the car's settings) lays its controls over the same cards.
+        // Its spacing: the layout's own gap and margin (see dashSpacing), the cards' room inside that margin.
+        val editSpacing = if (state.editingLayout && key != null) state.dashLayouts.forHeadUnit(key).activeLayout
+            .let { dashSpacing(it?.gapDp, it?.marginDp, gutter.value) } else null
+        val editor = if (editSpacing != null && key != null)
+            rememberDashEditor(state, actions, key, editSpacing.width(w), editSpacing.height(h), editSpacing.gapDp, hasContent) else null
+        // The layout made for this car in the layout editor, if any and it still fits, every card in
+        // its place (one with nothing to show says so: the user put it there); otherwise
+        // the automatic one: the screen's shape decides, the user's cards in order (Settings >
+        // Dashboard), as many as there is room for, the first getting the big space.
+        val automatic = defaultDashLayout(w, h, gutter.value, state.dashboardCards.map { it.id }, hasContent, mapBig = state.dashboardMapBig)
+        val saved = if (editor != null || key == null || !state.dashboardCustom) null
+            else state.dashLayouts.resolveLayout(key, w, h, gutter.value, DISPLAY_MIN_SIZES, state.dashboardCards.map { it.id }, hasContent, known,
+                emptyPolicy = EmptyCardPolicy.PER_CARD, mapBig = state.dashboardMapBig)
+        val resolved = editor?.tree ?: saved?.root ?: automatic
+        val spacing = editSpacing ?: saved?.layoutId?.let { id -> state.dashLayouts.forHeadUnit(key!!).layouts.firstOrNull { it.id == id } }
+            ?.let { dashSpacing(it.gapDp, it.marginDp, gutter.value) } ?: dashSpacing(null, null, gutter.value)
+        val cw = spacing.width(w)
+        val ch = spacing.height(h)
+        // The corners and background of the layout shown (null: the theme's), which each card can override.
+        val shownLayout = if (editor != null) editor.active
+            else saved?.layoutId?.let { id -> state.dashLayouts.forHeadUnit(key!!).layouts.firstOrNull { it.id == id } }
+        val layoutCorner = shownLayout?.cornerDp
+        val layoutColor = shownLayout?.cardColorArgb
+        val layoutImage = shownLayout?.cardImageId
+        val themeRadius = LocalCarDimens.current.cardRadius
+        // A card set to hide when empty that always shows a little (the phone, between calls) shrinks to a strip
+        // instead. Not in the editor, which shows every card at its size.
+        val minimized = if (editor != null) emptySet() else resolved.leaves()
+            .filter { it.hideWhenEmpty && it.cardId in MINIMIZING_CARDS && state.call == null }.mapTo(HashSet()) { it.id }
+        val tree = minimizeLeaves(resolved, minimized, cw, ch, spacing.gapDp)
+        val ox = pad + spacing.inset
+        val oy = pad + spacing.inset
+        val geometry = remember(tree, cw, ch, spacing) { layoutGeometry(tree, cw, ch, spacing.gapDp) }
+        val primaryMap = tree.leaves().firstOrNull { it.cardId == DashCard.MAP.id }?.id
+        // A saved layout's cards fit their text and controls to any size (see LocalDashFit). The
+        // automatic layout draws them exactly as before the editor, a small screen's strip compact.
+        val fit = editor != null || tree != automatic
+        val strip = !fit && dashboardLayout(w, h, gutter.value) == DashLayout.NARROW && geometry.leaves.size > 1
+        val big = geometry.leaves.maxByOrNull { it.rect.width * it.rect.height }?.leaf?.id
+        Box(Modifier.fillMaxSize().onFocusChanged { editor?.dashFocused = it.hasFocus }) {
+            // All the cards side by side under one parent, keyed by card, the same with or without the
+            // editor: moving or resizing one, or opening the editor, doesn't re-create it, so the map
+            // card keeps the navigation app's surface.
+            geometry.leaves.forEachIndexed { i, (leaf, rect) ->
+                key(leaf.id) {
+                    // The card's own padding shrinks it inside its slot.
+                    val card = rect.padded(leaf.padDp)
+                    val placed = DashRect(card.left + ox, card.top + oy, card.width, card.height)
+                    Box(Modifier.snapTo(placed).editorDrag(editor, leaf.id)) {
+                        val corner = resolveCardCorner(leaf.cornerDp, layoutCorner)
+                        val takesColor = cardTakesColor(leaf.cardId)
+                        val image = rememberCardImage(resolveCardImage(leaf.imageId, layoutImage)?.takeIf { takesColor })
+                        val color = if (!takesColor) null else
+                            resolveCardTint(leaf.colorArgb, layoutColor, ownImage = leaf.imageId?.let(::validCardImageId) == true, hasImage = image != null)
+                        CompositionLocalProvider(
+                            LocalDashEditing provides (editor != null),
+                            LocalDashFit provides fit,
+                            LocalCardShape provides cardShape(corner, themeRadius),
+                            // A picture is shaded by the card's colour, or enough for its text to read.
+                            LocalCardColor provides color,
+                            LocalCardImage provides image,
+                            LocalCardChannel provides leaf.channel,
+                            LocalCardBars provides leaf.barColors,
+                            LocalCardBorder provides leaf.borderArgb?.takeIf { leaf.borderDp > 0 }?.let { CardBorder(Color(it), leaf.borderDp.dp) },
+                            LocalCardArt provides (if (leaf.showArt && cardTakesArt(leaf.cardId)) leaf.artOpacity / 100f else 0f),
+                            LocalCardInset provides cardInsets(corner, card.width, card.height),
+                        ) {
+                            // A strip too low for the full card (a small screen's second card) gets the compact one.
+                            val compact = if (fit) card.height < 140f else strip && leaf.id != big
+                            if (hasContent(leaf.cardId)) DashSlot(leaf.cardId, leaf.id == primaryMap, state, actions, navMap, Modifier.fillMaxSize(), compact = compact)
+                            else EmptyCard(leaf.cardId, Modifier.fillMaxSize())
+                        }
+                        if (editor != null) EditorVeil(editor, leaf, i, card, geometry)
                     }
                 }
-                if (!layout.bigFirst) bigSlot()
             }
+            if (editor != null) EditorOverlay(editor, geometry, ox, pad)
         }
         if (state.pickingMediaApp) {
             MediaAppPickerModal(state = state, actions = actions, modifier = Modifier.fillMaxSize())
@@ -1405,18 +1500,44 @@ internal fun Dashboard(
     }
 }
 
+/**
+ * Lays a card out at [rect] (dp) on whole pixels: each edge is rounded once, so a card's right edge
+ * is the next one's left edge. With offset and size rounded apart, two cards with no gap can leave
+ * a pixel between them, or overlap by one.
+ */
+private fun Modifier.snapTo(rect: DashRect): Modifier = layout { measurable, _ ->
+    val (l, w) = snapSpan(rect.left, rect.width, density)
+    val (t, h) = snapSpan(rect.top, rect.height, density)
+    val placeable = measurable.measure(Constraints.fixed(w.coerceAtLeast(0), h.coerceAtLeast(0)))
+    layout(placeable.width, placeable.height) { placeable.placeRelative(l, t) } // mirrored in right-to-left, as offset was
+}
+
+/** A span of [lengthDp] from [startDp], in whole pixels: (start, length), each edge rounded once. */
+internal fun snapSpan(startDp: Float, lengthDp: Float, density: Float): Pair<Int, Int> {
+    val start = (startDp * density).roundToInt()
+    return start to ((startDp + lengthDp) * density).roundToInt() - start
+}
+
 /** One dashboard card in its slot ([modifier] sizes it); [compact] for a thin strip. */
 @Composable
 private fun DashSlot(
-    card: DashCard,
+    cardId: String,
+    /** The first map card: it shows the navigation app (there is one map surface); another shows a plain tile. */
+    primaryMap: Boolean,
     state: CarUiState,
     actions: CarActions,
     navMap: @Composable (CarAppEntry, Modifier) -> Unit,
     modifier: Modifier,
     compact: Boolean,
 ) {
-    when (card) {
-        DashCard.MAP -> NavCard(state, actions, navMap, modifier)
+    when (DashCard.entries.firstOrNull { it.id == cardId }) {
+        null -> Unit
+        DashCard.MAP -> if (primaryMap) NavCard(state, actions, navMap, modifier) else Card(modifier, onClick = { state.app(state.activeNavAppId)?.let(actions::openApp) }) {
+            Box(Modifier.fillMaxSize().padding(cardPadding(16.dp)), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.dash_layout_map_elsewhere), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         DashCard.MEDIA -> MediaCard(state, actions, compact = compact, modifier = modifier)
         DashCard.CALENDAR -> state.nextEvents.takeIf { it.isNotEmpty() }?.let { events -> Card(modifier) { CalendarAgendaCard(events, actions::navigateTo, Modifier.fillMaxSize()) } }
         DashCard.NOTIFICATION -> state.history.firstOrNull()?.let { latest ->
@@ -1434,20 +1555,133 @@ private fun DashSlot(
                 net.prototux.aare.ui.car.obd.ObdDashCard(obd, compact)
             }
         }
+        DashCard.TRIP -> TripCard(state, actions, compact, modifier)
+        DashCard.CLOCK -> ClockCard(modifier)
+        DashCard.PHONE -> PhoneCard(state, actions, modifier)
+        DashCard.SPEED -> SpeedCard(CarData.state.collectAsState().value, modifier)
+        DashCard.VEHICLE -> VehicleCard(CarData.state.collectAsState().value, modifier)
+        DashCard.QUEUE -> QueueCard(state, actions, modifier)
+        DashCard.VISUALIZER -> VisualizerCard(state, actions, modifier)
     }
 }
 
+/** True inside the layout editor: the cards are shown but not used, so they aren't knob panes. */
+internal val LocalDashEditing = staticCompositionLocalOf { false }
+
+/**
+ * True on a saved layout (and in the editor), where a card can be any size: its text shrinks to
+ * fit and a narrow card tightens up. False on the automatic layout, which draws the cards exactly
+ * as it always has.
+ */
+internal val LocalDashFit = staticCompositionLocalOf { false }
+
+/**
+ * A card with nothing to show now (no event, no notification): in the layout editor, so it can be
+ * moved; and on a saved layout where every card is empty, so the dashboard isn't blank.
+ */
 @Composable
-private fun Card(modifier: Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+private fun EmptyCard(cardId: String, modifier: Modifier) = Card(modifier) {
+    // Some cards say why they're empty; the rest say there's nothing now.
+    val message = when (cardId) {
+        DashCard.VEHICLE.id -> R.string.dash_vehicle_none
+        DashCard.TRIP.id -> R.string.dash_trip_none
+        DashCard.QUEUE.id -> R.string.dash_queue_empty
+        DashCard.CAR.id -> R.string.dash_car_none
+        else -> R.string.common_nothing_to_show
+    }
+    Column(Modifier.fillMaxSize().padding(cardPadding(12.dp)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        FitText(stringResource(cardLabel(cardId)), MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, minSize = 12.sp)
+        FitText(stringResource(message), MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, minSize = 11.sp, maxLines = 3)
+    }
+}
+
+/**
+ * A dashboard card. On a car with a rotary knob, whenever focus enters the card's area (a tilt,
+ * a turn on a turn-only knob, or focus returning to the dashboard) the card glows for
+ * [CARD_GLOW_MS] (or until the next turn or tilt), then the focus ring on the focused item—or on
+ * the card itself when it's a single clickable item—stays visible. Cards with nothing focusable
+ * stay non-focusable, and touch or D-pad-only head units keep the plain focus ring with no glow.
+ */
+@Composable
+internal fun Card(modifier: Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val r = LocalCarDimens.current.cardRadius
+    // On the dashboard, the card's corners as set in its layout (the theme's unless changed).
+    val shape = LocalCardShape.current ?: RoundedCornerShape(r)
     val border = LocalCarTheme.current.cardBorder
-    Box(
-        modifier
-            .clip(RoundedCornerShape(r))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .let { if (border > 0.dp) it.border(border, MaterialTheme.colorScheme.outline, RoundedCornerShape(r)) else it }
-            .carClickable(RoundedCornerShape(r), onClick = onClick),
-    ) { content() }
+    // A background of its own (the layout editor's): the theme's surfaces and text follow it (cardScheme).
+    val own = LocalCardColor.current
+    val image = LocalCardImage.current
+    val ownBorder = LocalCardBorder.current
+    val picture = remember(image) { image?.let(::BitmapPainter) }
+    val editing = LocalDashEditing.current
+    var focusState by remember { mutableStateOf(CardFocusState()) }
+    var expiredGlowId by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focusState.glowId, CarFocusVisibility.keyInput, editing) {
+        val id = focusState.glowId
+        if (id == 0 || focusState.landedOn < 0) return@LaunchedEffect
+        if (!CarFocusVisibility.keyInput || editing) { expiredGlowId = id; return@LaunchedEffect }
+        delay(CARD_GLOW_MS)
+        expiredGlowId = id
+    }
+    val savedLayout = LocalDashFit.current
+    val glowing by remember(editing, savedLayout) {
+        derivedStateOf {
+            cardShouldGlow(
+                rotary = CarFocusVisibility.rotary,
+                savedLayout = savedLayout,
+                keyInput = CarFocusVisibility.keyInput,
+                editing = editing,
+                fresh = focusState.glowId != expiredGlowId,
+                landedOn = focusState.landedOn,
+                knobMoves = CarFocusVisibility.knobMoves,
+            )
+        }
+    }
+    val glow by animateFloatAsState(if (glowing) 1f else 0f, tween(if (glowing) 120 else 350), label = "cardGlow")
+    val color = MaterialTheme.colorScheme.primary
+    CompositionLocalProvider(LocalCardGlowing provides glowing) {
+        Box(
+            modifier
+                .onFocusChanged {
+                    focusState = nextCardFocusState(
+                        current = focusState,
+                        hasFocus = it.hasFocus,
+                        knobMoves = CarFocusVisibility.knobMoves,
+                        rotary = CarFocusVisibility.rotary,
+                        wrapping = RotaryAreas.wrapping,
+                        editing = editing,
+                    )
+                }
+                // Its own knob area: turning stays on the card's buttons, a tilt goes to the next card.
+                .rotaryArea()
+                .clip(shape)
+                .let { if (picture != null) it.paint(picture, sizeToIntrinsics = false, contentScale = ContentScale.Crop) else it }
+                .background(own ?: MaterialTheme.colorScheme.surfaceContainer)
+                .let { if (border > 0.dp && ownBorder == null) it.border(border, MaterialTheme.colorScheme.outline, shape) else it }
+                .carClickable(shape, onClick = onClick)
+                .drawWithContent {
+                    drawContent()
+                    // Its own line, over the content and under the focus ring (half the stroke is clipped off).
+                    if (ownBorder != null) drawOutline(shape.createOutline(size, layoutDirection, this), ownBorder.color, style = Stroke(ownBorder.width.toPx() * 2))
+                    if (glow > 0f) {
+                        val outline = shape.createOutline(size, layoutDirection, this)
+                        drawOutline(outline, color.copy(alpha = 0.14f * glow))
+                        // Half of the stroke is clipped off: 4 dp inside the card's edge.
+                        drawOutline(outline, color.copy(alpha = glow), style = Stroke(8.dp.toPx()))
+                    }
+                },
+        ) {
+            CompositionLocalProvider(LocalCardShape provides null, LocalCardColor provides null, LocalCardImage provides null, LocalCardBorder provides null) {
+                // One branch either way, so dragging the opacity doesn't re-create the card's content.
+                val scheme = MaterialTheme.colorScheme
+                val cardScheme = remember(scheme, own) { own?.let { cardScheme(scheme, it) } ?: scheme }
+                MaterialTheme(colorScheme = cardScheme) {
+                    CompositionLocalProvider(LocalContentColor provides cardScheme.onSurface) { content() }
+                }
+            }
+        }
+    }
 }
 
 internal const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
@@ -1553,8 +1787,6 @@ private fun NavCard(state: CarUiState, actions: CarActions, navMap: @Composable 
     val canHostStandalone = net.prototux.aare.launch.AppLauncher.available(context)
     Card(modifier) {
         if (nav != null && (!isStandaloneOrDrivingNav || canHostStandalone)) {
-            // Load Google Maps (or the user's chosen navigation app) directly inside the Home map box
-            // at all times — both when idle ("Where to?") and when actively navigating!
             navMap(nav, Modifier.fillMaxSize())
         } else if (guidance != null) {
             GuidanceCard(guidance)
@@ -1562,7 +1794,7 @@ private fun NavCard(state: CarUiState, actions: CarActions, navMap: @Composable 
             StandaloneNavCard(nav, state, actions, showStandaloneBadge = !state.allPhoneAppsNativeUi)
         } else {
             val navApps = state.apps.filter { it.isNavigation }
-            Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxSize().padding(cardPadding(28.dp)), verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Rounded.Map, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.height(16.dp))
                 Text(if (navApps.isEmpty()) stringResource(R.string.nav_dashboard_no_app_title) else stringResource(R.string.nav_dashboard_where_to), style = MaterialTheme.typography.headlineSmall)
@@ -1581,11 +1813,6 @@ private fun NavCard(state: CarUiState, actions: CarActions, navMap: @Composable 
     }
 }
 
-/**
- * Shown inside the "Where to?" card when no live route is currently active yet: tapping opens the
- * chosen navigation app; once Google Maps starts navigating, [NavCard] automatically switches to
- * rendering its live navigation map right inside this box.
- */
 @Composable
 private fun StandaloneNavCard(
     nav: CarAppEntry,
@@ -1600,7 +1827,7 @@ private fun StandaloneNavCard(
         Modifier
             .fillMaxSize()
             .carClickable(RoundedCornerShape(LocalCarDimens.current.cardRadius)) { actions.openApp(nav) }
-            .padding(28.dp),
+            .padding(cardPadding(28.dp)),
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(Icons.Rounded.Map, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
@@ -1627,7 +1854,7 @@ private fun StandaloneNavCard(
 /** Directions from a navigation app running on the phone (Google Maps, Waze…), from its notification. */
 @Composable
 private fun GuidanceCard(g: PhoneGuidance) {
-    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(cardPadding(28.dp)), verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             g.arrow?.let { arrow ->
                 Image(arrow.asImageBitmap(), null, Modifier.size(112.dp),
@@ -2133,6 +2360,7 @@ private val NON_MEDIA_BUILTIN_KINDS = setOf(
     CarAppKind.PHONE,
     CarAppKind.PHONE_SCREEN,
     CarAppKind.CAR_DATA,
+    CarAppKind.VIDEOS,
     CarAppKind.OBD,
     CarAppKind.HOME,
     CarAppKind.NAVIGATION,
@@ -2140,12 +2368,6 @@ private val NON_MEDIA_BUILTIN_KINDS = setOf(
     CarAppKind.MESSAGING,
 )
 
-/**
- * Resolves which app and [NowPlaying] metadata should be displayed on the Dashboard [MediaCard]:
- * - If something is actively playing (`playing == true`), show that playing app and track.
- * - Otherwise, honor the user's proactively selected [CarUiState.activeMediaAppId], only keeping
- *   paused [NowPlaying] metadata when it belongs to the same package as [activeMediaAppId].
- */
 internal fun resolveDisplayedMediaState(state: CarUiState): Pair<CarAppEntry?, NowPlaying?> {
     val np = state.nowPlaying
     val active = state.app(state.activeMediaAppId)
@@ -2163,11 +2385,6 @@ internal fun resolveDisplayedMediaState(state: CarUiState): Pair<CarAppEntry?, N
     return state.app(np?.appId) to np
 }
 
-/**
- * Orders candidate apps for the Dashboard Media card picker: media/music/video apps (with pinned
- * ones first) appear at the top, followed by all other launchable phone apps so the user can pick
- * any app proactively.
- */
 internal fun resolveMediaPickerApps(apps: List<CarAppEntry>): List<CarAppEntry> {
     val mediaPackages = apps.filter { it.kind == CarAppKind.MEDIA }.mapTo(HashSet()) { it.packageName }
     return apps
@@ -2184,28 +2401,38 @@ internal fun resolveMediaPickerApps(apps: List<CarAppEntry>): List<CarAppEntry> 
         )
 }
 
+/** What the host draws behind the dashboard's media card (the visualizer), or null for nothing. */
+val LocalMediaCardBackdrop = staticCompositionLocalOf<(@Composable (modifier: Modifier) -> Unit)?> { null }
+
 @Composable
 private fun MediaCard(state: CarUiState, actions: CarActions, compact: Boolean, modifier: Modifier) {
     val (media, np) = resolveDisplayedMediaState(state)
-    Card(modifier, onClick = { media?.let(actions::openApp) ?: actions.toggleMediaAppPicker() }) {
+    Card(modifier, onClick = { media?.let(actions::openApp) ?: actions.toggleMediaAppPicker() }) { BoxWithConstraints(Modifier.fillMaxSize()) {
+        val narrow = LocalDashFit.current && !compact && maxWidth < 280.dp
+        val pad = cardPad(if (narrow) 14.dp else 24.dp)
+        val touch = LocalCarDimens.current.touchTarget
+        val skips = !LocalDashFit.current || mediaSkipsFit(maxWidth - pad * 2, touch)
         if (np?.art != null && !compact) {
             Image(np.art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.35f)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer))))
         }
+        // Behind the text and buttons: the lower half of a full card, the whole of a compact one.
+        LocalMediaCardBackdrop.current?.let { backdrop ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                backdrop(if (compact) Modifier.fillMaxSize() else Modifier.fillMaxWidth().fillMaxHeight(0.5f))
+            }
+        }
         val content: @Composable () -> Unit = {
             if (np != null) {
-                Text(np.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(np.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                CardText(np.title, MaterialTheme.typography.titleMedium, minSize = 12.sp)
+                CardText(np.subtitle, MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, minSize = 11.sp)
             } else {
-                Text(media?.label ?: stringResource(R.string.media_fallback_label), style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.media_nothing_playing), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                CardText(media?.label ?: stringResource(R.string.media_fallback_label), MaterialTheme.typography.titleMedium, minSize = 12.sp, ellipsis = false)
+                CardText(stringResource(R.string.media_nothing_playing), MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, minSize = 11.sp, ellipsis = false)
             }
         }
         if (compact) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().padding(cardPadding(14.dp, 0.dp)), verticalAlignment = Alignment.CenterVertically) {
                 Art(np, 76)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) { content() }
@@ -2220,23 +2447,23 @@ private fun MediaCard(state: CarUiState, actions: CarActions, compact: Boolean, 
                 MediaButtons(np, actions)
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(24.dp)) {
+            Column(Modifier.fillMaxSize().padding(pad)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Art(np, 72)
+                    Art(np, if (narrow) 56 else 72)
                     Spacer(Modifier.weight(1f))
                     MediaAppSwitcherPill(
                         media = media,
-                        compactOnlyIcon = false,
+                        compactOnlyIcon = narrow,
                         showStandaloneBadge = !state.allPhoneAppsNativeUi,
                         onClick = actions::toggleMediaAppPicker,
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 content()
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (narrow) 8.dp else 12.dp))
                 if (np != null && np.durationMs > 0) {
                     var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
                     LaunchedEffect(np.playing, np.updatedAtMs) {
@@ -2250,12 +2477,12 @@ private fun MediaCard(state: CarUiState, actions: CarActions, compact: Boolean, 
                         progress = { mediaProgress(np.positionMs, np.durationMs, np.playing, np.updatedAtMs, now) },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(if (narrow) 8.dp else 12.dp))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { MediaButtons(np, actions) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { MediaButtons(np, actions, skips = skips) }
             }
         }
-    }
+    } }
 }
 
 /**
@@ -2480,11 +2707,14 @@ private fun Art(np: NowPlaying?, sizeDp: Int) {
 }
 
 @Composable
-private fun MediaButtons(np: NowPlaying?, actions: CarActions) {
-    RoundIcon(Icons.Rounded.SkipPrevious, stringResource(R.string.media_action_previous), filled = false) { actions.mediaPrevious() }
+private fun MediaButtons(np: NowPlaying?, actions: CarActions, skips: Boolean = true) {
+    if (skips) RoundIcon(Icons.Rounded.SkipPrevious, stringResource(R.string.media_action_previous), filled = false) { actions.mediaPrevious() }
     RoundIcon(if (np?.playing == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, stringResource(R.string.media_action_play_pause), filled = true) { actions.mediaPlayPause() }
-    RoundIcon(Icons.Rounded.SkipNext, stringResource(R.string.media_action_next), filled = false) { actions.mediaNext() }
+    if (skips) RoundIcon(Icons.Rounded.SkipNext, stringResource(R.string.media_action_next), filled = false) { actions.mediaNext() }
 }
+
+/** Whether previous, play/pause and next all fit across [width] at full touch size [touch]; else only play/pause shows. */
+internal fun mediaSkipsFit(width: Dp, touch: Dp): Boolean = width >= touch * 3
 
 @Composable
 fun RoundIcon(
@@ -2492,7 +2722,10 @@ fun RoundIcon(
     label: String,
     filled: Boolean,
     size: Dp = LocalCarDimens.current.touchTarget,
-    iconSize: Dp = LocalCarDimens.current.iconSize,
+    iconSize: Dp = run {
+        val d = LocalCarDimens.current
+        if (size >= d.touchTarget) d.iconSize else d.iconSize * (size / d.touchTarget)
+    },
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
     onClick: () -> Unit,
@@ -2675,15 +2908,31 @@ internal fun Launcher(state: CarUiState, actions: CarActions, modifier: Modifier
 
 // ---------------------------------------------------------------- notices
 
+/** How long a banner stays: on a touch screen, and on a car with a knob (it stays while focused). */
+private const val NOTICE_MS = 8_000L
+private const val NOTICE_KNOB_MS = 15_000L
+
+/** How long focus may be nowhere (an app swapping its items) before it's put back into the content. */
+private const val FOCUS_LOST_GRACE_MS = 150L
+
 @Composable
 internal fun NoticeOverlay(state: CarUiState, actions: CarActions, modifier: Modifier) {
     val notice = state.notices.firstOrNull() ?: return
-    LaunchedEffect(notice.key) {
-        delay(8_000)
+    // On a car with a knob it stays while the knob is on it (to reach "Read aloud"), and longer:
+    // getting to a banner takes a tilt and a turn or two, more than a glance and a tap. Other cars
+    // keep today's timing.
+    var focused by remember(notice.key) { mutableStateOf(false) }
+    val knob = CarFocusVisibility.rotary
+    val held = focused && knob
+    LaunchedEffect(notice.key, held) {
+        if (held) return@LaunchedEffect
+        delay(if (knob) NOTICE_KNOB_MS else NOTICE_MS)
         actions.dismissNotice(notice)
     }
     Row(
-        modifier.padding(16.dp).fillMaxWidth(0.6f).clip(MaterialTheme.shapes.large)
+        // Floats over the screen like the call strip; a knob tilt up goes straight to it from anywhere.
+        modifier.padding(16.dp).fillMaxWidth(0.6f).onFocusChanged { focused = it.hasFocus }
+            .clip(MaterialTheme.shapes.large).rotaryArea(floating = true, upFirst = true)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .carClickable(MaterialTheme.shapes.large, onClick = notice.open?.let { open -> { open(); actions.dismissNotice(notice) } }).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,

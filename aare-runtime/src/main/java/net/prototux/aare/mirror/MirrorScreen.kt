@@ -35,6 +35,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import net.prototux.aare.R
 import net.prototux.aare.host.CarRuntime
+import net.prototux.aare.ui.car.CursorPane
 import net.prototux.aare.media.Placeholder
 import net.prototux.aare.notify.CarNotificationListener
 import net.prototux.aare.service.ProjectionService
@@ -72,55 +73,60 @@ internal fun MirrorScreen(runtime: CarRuntime, driving: Boolean, modifier: Modif
     Box(modifier.background(Color.Black)) {
         if (allowed) key(consent) {
             // A new view when the consent comes or goes, so the mirror starts as soon as it's given.
-            AndroidView(
-                factory = { ctx ->
-                    var surface: Surface? = null
-                    TextureView(ctx).apply {
-                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-                                surface = Surface(st)
-                                mirroring = PhoneMirror.attach(runtime.projection(), surface!!, w, h, runtime.densityDpi)
+            // On a car with a knob and no touch, a cursor stands in for the finger.
+            CursorPane(Modifier.fillMaxSize()) {
+                AndroidView(
+                    factory = { ctx ->
+                        var surface: Surface? = null
+                        TextureView(ctx).apply {
+                            surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                                override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                                    surface = Surface(st)
+                                    mirroring = PhoneMirror.attach(runtime.projection(), surface!!, w, h, runtime.densityDpi)
+                                }
+                                override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                                    surface?.let { mirroring = PhoneMirror.attach(runtime.projection(), it, w, h, runtime.densityDpi) }
+                                }
+                                override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                    PhoneMirror.detach()
+                                    surface?.release(); surface = null
+                                    return true
+                                }
+                                override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
                             }
-                            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
-                                surface?.let { mirroring = PhoneMirror.attach(runtime.projection(), it, w, h, runtime.densityDpi) }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                // Touches (including 2-finger multi-touch pinch/rotate) are caught above the mirror and replayed on the phone.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val start = down.uptimeMillis
+                        var endUptime = start
+                        val tracks = LinkedHashMap<Long, MutableList<Pair<Float, Float>>>()
+                        tracks[down.id.value] = arrayListOf(down.position.x to down.position.y)
+                        down.consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            for (c in event.changes) {
+                                endUptime = maxOf(endUptime, c.uptimeMillis)
+                                if (c.pressed || c.id.value in tracks) {
+                                    tracks.getOrPut(c.id.value) { ArrayList() }.add(c.position.x to c.position.y)
+                                }
+                                c.consume()
                             }
-                            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                                PhoneMirror.detach()
-                                surface?.release(); surface = null
-                                return true
+                            if (event.changes.none { it.pressed }) {
+                                replayMulti(context, size.width, size.height, tracks.values.toList(), endUptime - start, viewConfiguration.touchSlop)
+                                break
                             }
-                            override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
                         }
                     }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-            // Touches (including 2-finger multi-touch pinch/rotate) are caught above the mirror and replayed on the phone.
-            Box(Modifier.fillMaxSize().pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    val start = down.uptimeMillis
-                    var endUptime = start
-                    val tracks = LinkedHashMap<Long, MutableList<Pair<Float, Float>>>()
-                    tracks[down.id.value] = arrayListOf(down.position.x to down.position.y)
-                    down.consume()
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        for (c in event.changes) {
-                            endUptime = maxOf(endUptime, c.uptimeMillis)
-                            if (c.pressed || c.id.value in tracks) {
-                                tracks.getOrPut(c.id.value) { ArrayList() }.add(c.position.x to c.position.y)
-                            }
-                            c.consume()
-                        }
-                        if (event.changes.none { it.pressed }) {
-                            replayMulti(context, size.width, size.height, tracks.values.toList(), endUptime - start, viewConfiguration.touchSlop)
-                            break
-                        }
-                    }
-                }
-            })
+                })
+            }
         }
+        // MirrorTouchService.instance: the touch service connected now, not only enabled in the
+        // settings (Capability.ACCESSIBILITY_TOUCH, the setup row): touches need it running.
         when {
             locked -> Placeholder(stringResource(R.string.mirror_locked_placeholder),
                 loading = false, icon = Icons.Rounded.Lock)

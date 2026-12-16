@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Hiermee kunt u het telefoonscherm vanuit de auto gebruiken: CAR OS geeft de aanrakingen op het autoscherm door aan de telefoon en controleert welke app op de voorgrond staat, zodat het telefoonscherm tijdens het rijden gepauzeerd blijft, behalve wanneer een navigatie-app wordt weergegeven. CAR OS leest niets anders.</string>
     <string name="mirror_locked_placeholder">Het telefoonscherm is gepauzeerd zolang de telefoon vergrendeld is. Ontgrendel de telefoon om het te tonen.</string>
     <string name="mirror_driving_no_accessibility">Het telefoonscherm is gepauzeerd tijdens het rijden. Om navigatie-apps tijdens het rijden te tonen, schakelt u CAR OS in bij de toegankelijkheidsinstellingen van de telefoon: zo weet CAR OS welke app open is.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">Het telefoonscherm heeft Android\'s schermopname-machtiging nodig. Open op de telefoon de Autoaudio-instellingen van CAR OS, tik op Schermopname-machtiging en kies Volledig scherm.</string>
     <string name="mirror_capture_failed">Android heeft het delen van het telefoonscherm geweigerd. Tik op de telefoon opnieuw op Schermopname-machtiging in de Autoaudio-instellingen van CAR OS en kies Volledig scherm.</string>
     <string name="mirror_need_accessibility">Om de telefoon vanuit de auto te gebruiken, schakelt u CAR OS in bij de toegankelijkheidsinstellingen van de telefoon.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Terug</string>
     <string name="common_up">Omhoog</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Geen items</string>
     <string name="common_unsupported_screen">Dit scherm wordt nog niet ondersteund</string>
     <string name="common_loading">Laden</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Autoscherm</string>
     <string name="setup_page_car_screen_subtitle">Kleuren, balkpositie, telefoonscherm</string>
@@ -185,6 +183,28 @@
     <string name="setup_car_action_open_media">Media-app openen</string>
     <string name="setup_car_action_open_phone">Telefoon-app openen</string>
     <string name="setup_car_action_nothing">Niets</string>
+    <string name="setup_car_key_up">Omhoog</string>
+    <string name="setup_car_key_down">Omlaag</string>
+    <string name="setup_car_key_left">Links</string>
+    <string name="setup_car_key_right">Rechts</string>
+    <string name="setup_car_key_select">Selecteren (draaiknop indrukken)</string>
+    <string name="setup_car_key_back">Terug</string>
+    <string name="setup_car_key_home">Start</string>
+    <string name="setup_car_key_menu">Menu</string>
+    <string name="setup_car_key_search">Zoeken / spraak</string>
+    <string name="setup_car_key_call">Bellen</string>
+    <string name="setup_car_key_end_call">Ophangen</string>
+    <string name="setup_car_key_play_pause">Afspelen/pauzeren</string>
+    <string name="setup_car_key_next">Volgende</string>
+    <string name="setup_car_key_previous">Vorige</string>
+    <string name="setup_car_key_volume_up">Volume omhoog</string>
+    <string name="setup_car_key_volume_down">Volume omlaag</string>
+    <string name="setup_car_key_mute">Dempen</string>
+    <string name="setup_car_key_media">Media</string>
+    <string name="setup_car_key_navigation">Navigatie</string>
+    <string name="setup_car_key_radio">Radio</string>
+    <string name="setup_car_key_tel">Telefoon</string>
+    <string name="setup_car_key_button">Knop %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Niet aangesloten bij Google. Android Auto is een handelsmerk van Google LLC.</string>
     <string name="setup_choice_style">Stijl</string>
     <string name="setup_choice_theme">Thema</string>
@@ -209,7 +229,6 @@
     <string name="setup_switch_passenger">Passagiersmodus: geen rijbeperkingen (de bestuurder mag het scherm niet gebruiken)</string>
     <string name="setup_switch_message_notifications">Berichtmeldingen</string>
     <string name="setup_switch_audio_next_connection">Telefoonaudio in de auto (volgende verbinding)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Telefooncertificaten</string>
     <string name="cert_hint">Head units controleren het certificaat van de telefoon. Opensource head units accepteren het gegenereerde certificaat; auto\'s met Google\'s head-unit-software accepteren alleen een certificaat dat door Google is uitgegeven, dat CAR OS niet kan meeleveren. U kunt een certificaat importeren dat u mag gebruiken (PEM-certificaat + PKCS#8-sleutel, of PKCS#12). U kunt ook het certificaat van de nieuwste Android Auto-app downloaden (github.com/iscle/android-auto-certificates).</string>
@@ -229,7 +248,6 @@
     <string name="cert_p12_dialog_title">PKCS#12-wachtwoord</string>
     <string name="cert_action_import_confirm">Importeren</string>
     <string name="cert_imported_fallback">geïmporteerd</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Head-unit-server</string>
     <string name="huserver_toggle_subtitle">Zoals de ontwikkelaarsmodus van Android Auto, voor de desktop head unit, DHU, openauto, Headunit Revived. Alleen bereikbaar via adb: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -241,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">Biedt "Telefoonscherm" ook aan iedereen die hier verbinding maakt. Risicovol: deze persoon ziet het scherm van de telefoon en kan erop tikken, laat het dus uit, tenzij u de head unit vertrouwt.</string>
     <string name="huserver_toggle_localhost_title">Localhost toestaan (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Accepteer een verbinding van een Android-Auto-in-de-browser-app op deze telefoon, voor auto\'s zonder Android Auto (bijv. Tesla). Elke app op de telefoon zou kunnen verbinden, laat dit dus uit tenzij u er een gebruikt.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Berichten</string>
     <string name="msg_page_subtitle">Banners en voorlezen</string>
@@ -261,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Automatisch antwoord</string>
     <string name="msg_toggle_autoreply_subtitle">Beantwoordt mensen die schrijven, eenmaal per gesprek per rit (geen groepen)</string>
     <string name="msg_autoreply_field_label">Antwoord</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Autoaudio</string>
     <string name="audio_page_subtitle">Hoe het geluid van de telefoon naar de auto gaat</string>
@@ -290,7 +306,6 @@
     <string name="audio_car_mic_ready">Gereed: aan- of uitzetten werkt meteen, ook tijdens een verbinding.</string>
     <string name="audio_car_mic_needs_android10">Vereist Android 10 of nieuwer.</string>
     <string name="audio_car_mic_needs_shizuku">Vereist Shizuku, actief en toegestaan voor CAR OS (zie de Shizuku-methode hierboven).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Telefoonscherm</string>
     <string name="phone_toggle_enable_title">Telefoonscherm in de auto</string>
@@ -299,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Schakel CAR OS in bij Toegankelijkheid. Sideloaded apps hebben mogelijk eerst "Beperkte instellingen toestaan" nodig in de app-info van CAR OS</string>
     <string name="phone_hint_touch_capture">De afbeelding gebruikt de schermopname-machtiging (pagina Autoaudio, kies Volledig scherm).</string>
     <string name="phone_app_row_subtitle">Het eigen scherm van de telefoon, voor apps die CAR OS niet kan hosten</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Spraakassistent</string>
     <string name="assistant_page_subtitle">Wat de spraakknop opent</string>
@@ -311,7 +325,6 @@
     <string name="assistant_hint">De spraakknop op het stuur en de microfoon van de balk openen deze assistent. Assistenten met een auto-app, zoals Lapin, werken het best.</string>
     <string name="assistant_car_screen_toggle_title">Assistenten zonder auto-app openen op het autoscherm</string>
     <string name="assistant_car_screen_toggle_subtitle">Tijdens parkeren toont dit de spraakinterface van de assistent op het autoscherm in plaats van op de telefoon. Tijdens het rijden opent hij op de telefoon, tenzij de passagiersmodus aan staat. Vereist root of Shizuku.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Autoverbinding</string>
     <string name="notif_action_stop">Stoppen</string>
@@ -366,7 +379,6 @@
     <string name="notif_navigation_no_app_text">Geen navigatie-app in de auto</string>
     <string name="notif_assistant_title">Assistent</string>
     <string name="notif_assistant_choose_text">Kies een spraakassistent in de instellingen van CAR OS op de telefoon</string>
-    <string name="notif_assistant_no_car_screen">%1$s heeft geen autoscherm: het is geopend op de telefoon</string>
     <string name="notif_assistant_cant_open">%1$s kan niet worden geopend. Kies een andere assistent in de instellingen van CAR OS</string>
     <string name="notif_parked_only_title">Niet beschikbaar tijdens het rijden</string>
     <string name="notif_parked_only_text">Parkeer om dit te gebruiken</string>
@@ -375,11 +387,9 @@
     <string name="notif_clear_all">Alles wissen</string>
     <string name="notif_new_message_placeholder">Nieuw bericht</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Apps</string>
     <string name="dash_menu_home">Start</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Geen navigatie-app</string>
     <string name="nav_dashboard_where_to">Waarheen?</string>
@@ -388,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s is een telefoon-app: de kaart opent op volledig scherm.</string>
     <string name="nav_guidance_on_phone">%1$s, op de telefoon</string>
     <string name="nav_next_step_then">Dan</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Muziek</string>
     <string name="media_nothing_playing">Niets speelt af</string>
@@ -413,7 +422,6 @@
     <string name="media_action_pause">Pauzeren</string>
     <string name="media_action_play">Afspelen</string>
     <string name="media_queue_empty">De wachtrij is leeg</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Geef CAR OS meldingstoegang op de telefoon om hier berichten te zien</string>
     <string name="msg_listener_not_ready">Hier is nog niets te zien</string>
@@ -427,10 +435,8 @@
     <string name="msg_reply_hint">Bericht aan %1$s</string>
     <string name="msg_message_count_one">1 bericht</string>
     <string name="msg_message_count_many">%1$d berichten</string>
-
     <string name="assistant_mic_label">Assistent</string>
     <string name="assistant_listening">Luisteren…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Recent</string>
     <string name="phone_tab_contacts">Contacten</string>
@@ -458,14 +464,11 @@
     <string name="dash_event_navigate">Navigeren</string>
     <string name="dash_latest_label">Laatste</string>
     <string name="cluster_arrival_time">Aankomst %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">Zoeken is beschikbaar tijdens parkeren</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Apps op het autoscherm (geavanceerd)</string>
     <string name="standalone_section_warning">Dit zijn geen Android Auto-apps: CAR OS toont hun normale telefoonscherm, standaard alleen tijdens parkeren, en vereist root of Shizuku. Gebruik op eigen risico.</string>
@@ -507,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Snelheid, versnelling en sensoren live vanuit de auto</string>
     <string name="setup_page_about_title">Over</string>
     <string name="setup_page_about_subtitle">Wat CAR OS is, de projectlinks, en wie heeft helpen bouwen</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Maak verbinding met een auto om de gegevens te zien.</string>
     <string name="car_data_section_car">Auto</string>
@@ -562,7 +564,6 @@
     <string name="car_data_app_label">Autogegevens</string>
     <string name="car_data_show_in_car_title">Weergeven op het autoscherm</string>
     <string name="car_data_show_in_car_subtitle">Voeg een diagnose-app toe in de auto voor deze livegegevens</string>
-
     <!-- about: the About page -->
     <string name="about_section_what_title">Wat CAR OS is</string>
     <string name="about_text">CAR OS is een opensource-herimplementatie van de telefoonkant van Android Auto: het spreekt het projectieprotocol van Android Auto rechtstreeks met de head unit van de auto, tekent het autoscherm zelf, en voert navigatie-, media- en berichten-apps uit zonder Google Play-services nodig te hebben.</string>
@@ -579,7 +580,6 @@
     <string name="about_section_oss_title">Opensource-componenten</string>
     <string name="about_oss_libraries_title">Bibliotheken</string>
     <string name="about_oss_protocol_title">Protocoldefinities</string>
-
     <string name="obd_adapter_title">Een OBD2-adapter uitlezen</string>
     <string name="obd_adapter_subtitle">Een via Bluetooth gekoppelde ELM327-adapter, uitgelezen terwijl de auto verbonden is: motorgegevens die de auto niet naar CAR OS stuurt. Alleen lezen: CAR OS schrijft nooit naar de auto.</string>
     <string name="obd_simulated_title">Gesimuleerde OBD2-adapter (debug)</string>
@@ -606,7 +606,7 @@
     <string name="vehicles_import">Bestand importeren…</string>
     <string name="vehicles_template">Sjabloon schrijven</string>
     <string name="vehicles_builtin_fixes_title">Ingebouwde autocorrecties</string>
-    <string name="vehicles_builtin_fixes_subtitle">Correcties die CAR OS meelevert voor bepaalde head units: geen draadloos waar het mislukt, videoformaat, navigatiestem, elektrische auto\'s, pixelvorm van het scherm, naam van Afsluiten. Uit: elke auto werkt zoals voorheen. Een regel in vehicles.json kan ze voor één auto inschakelen (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Correcties die CAR OS meelevert voor bepaalde head units: geen draadloos waar het mislukt, videoformaat, navigatiestem, elektrische auto\'s, pixelvorm van het scherm, naam van Afsluiten, wifi die elke keer anders heet. Uit: elke auto werkt zoals voorheen. Een regel in vehicles.json kan ze voor één auto inschakelen (builtInFixes).</string>
     <string name="quirks_section_title">Autokuren</string>
     <string name="quirks_subtitle">Dit, is de lijst met kuren.</string>
     <string name="quirks_hint">Overschrijft de kuren van vehicles.json voor één auto: de head unit die het laatst verbonden was. Automatisch houdt aan wat de ingebouwde autocorrecties en uw vehicles.json daarvoor zeggen. Andere auto\'s worden niet beïnvloed.</string>
@@ -633,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automatisch: maak draadloos verbinding, tenzij de ingebouwde autocorrecties of uw vehicles.json zeggen dat deze head unit dat niet kan. Toestaan: maak dan toch draadloos verbinding. Blokkeren: nooit draadloos verbinden met deze auto; andere auto\'s en de schakelaar Draadloos worden niet beïnvloed.</string>
     <string name="quirks_wireless_allow">Toestaan</string>
     <string name="quirks_wireless_block">Blokkeren</string>
+    <string name="quirks_changing_wifi_title">Elke keer een nieuwe wifinaam</string>
+    <string name="quirks_changing_wifi_subtitle">Voor aftermarketschermen waarvan de wifi bij elke verbinding een nieuwe naam krijgt (carplay_wifi_…). Aan: wacht tot de telefoon dat netwerk ziet voordat Android wordt gevraagd ermee te verbinden, en blijf ongeveer drie minuten opnieuw proberen zolang het scherm via Bluetooth verbonden blijft. Uit: zoals bij elke auto.</string>
     <string name="quirks_force_electric_title">Geforceerd elektrisch</string>
     <string name="quirks_force_electric_subtitle">Aan: vertelt apps dat de auto elektrisch is, ook als deze geen brandstoftype of een onbekend type opgeeft. Uit: gebruikt wat de auto opgeeft.</string>
     <string name="quirks_exit_to_car_title">Item Terug naar de auto</string>
@@ -724,9 +726,7 @@
     <string name="carapp_error_stopped">%1$s is gestopt</string>
     <string name="carapp_error_google_only">%1$s accepteert alleen Google\'s Android Auto. Het moet CAR OS toestaan (zie de app-lijst op de telefoon).</string>
     <string name="carapp_error_cant_start">%1$s kon niet starten: %2$s</string>
-
     <string name="dash_card_home">Thuis</string>
-
     <!-- home: smart-home actions and tiles (phone page, car card and app) -->
     <string name="home_app_label">Thuis</string>
     <string name="home_page_title">Thuisacties</string>
@@ -833,7 +833,7 @@
     <string name="home_preset_http_webhook_subtitle">Verzendt een POST naar een adres</string>
     <string name="home_preset_http_json">HTTP JSON-waarde</string>
     <string name="home_preset_http_json_subtitle">Een tegel met één waarde uit een JSON-antwoord, periodiek opgevraagd</string>
-    <string name="home_car_empty">Stel thuisacties in op de telefoon: CAR OS > Thuisacties.</string>
+    <string name="home_car_empty">Stel thuisacties in op de telefoon: CAR OS &gt; Thuisacties.</string>
     <string name="home_confirm_question">%1$s nu?</string>
     <string name="home_confirm_run">Uitvoeren</string>
     <string name="home_action_done">Klaar</string>
@@ -868,7 +868,6 @@
     <string name="aa_confirm_title">Android Auto uitschakelen?</string>
     <string name="aa_confirm_text">CAR OS schakelt Googles Android Auto voor deze gebruiker uit via Shizuku (pm disable-user). Het stopt met draaien, verdwijnt uit de app-lijst en reageert niet meer wanneer een auto verbindt, zodat de auto altijd naar CAR OS gaat.\n\nEr wordt niets verwijderd en de gegevens blijven bewaard. Auto\'s, apps of functies die Googles Android Auto nodig hebben, werken niet totdat u het hier met de knop opnieuw inschakelt.</string>
     <string name="aa_confirm_action">Uitschakelen</string>
-
     <string name="setup_section_companion">Draadloos met één tik</string>
     <string name="setup_companion_hint">Koppel een auto waarmee u al draadloos verbinding hebt gemaakt: Android start dan CAR OS zodra de Bluetooth van die auto verbindt, ook met de telefoon in een broekzak. Android vraagt u eenmaal per auto om te bevestigen.</string>
     <string name="setup_companion_empty">Maak eenmaal draadloos verbinding met een auto en kom dan hier terug om deze te koppelen.</string>
@@ -876,10 +875,8 @@
     <string name="setup_action_associate">Koppelen</string>
     <string name="setup_toggle_companion_shizuku_title">Keur de Wi-Fi van de auto goed met Shizuku</string>
     <string name="setup_toggle_companion_shizuku_subtitle">Voor gekoppelde auto\'s beantwoordt Shizuku Androids vraag \"verbinden met apparaat\", zodat deze niet opnieuw wordt gesteld. Het netwerk van de auto blijft CAR OSs eigen netwerk, nooit de internetverbinding van de telefoon. Vereist dat Shizuku draait en CAR OS toestaat.</string>
-
     <string name="setup_toggle_auto_pair_title">Koppel de Bluetooth van de auto automatisch</string>
     <string name="setup_toggle_auto_pair_subtitle">Voor gesprekken: wanneer een auto waarmee de telefoon niet is gekoppeld om koppeling via Android Auto vraagt, koppelt CAR OS met die auto via Shizuku in plaats van Androids dialoogvenster, als de code overeenkomt met die de auto verzond. Nooit met een ander apparaat. Vereist dat Shizuku draait en CAR OS toestaat.</string>
-
     <string name="calibration_title">Touchscreen kalibreren</string>
     <string name="calibration_intro">Komen aanrakingen op de verkeerde plek op het autoscherm terecht? Meet dan het touchscreen van deze auto: u stelt het zichtbare gebied in op de telefoon en raakt daarna 4 doelen aan op het autoscherm. Doe dit terwijl u stilstaat.</string>
     <string name="calibration_not_connected">Maak verbinding met de auto om het touchscreen te kalibreren.</string>
@@ -913,6 +910,8 @@
     <string name="calibration_car_target">Raak het midden van doel %1$d aan</string>
     <string name="calibration_car_target_retry">Raak doel %1$d opnieuw aan</string>
     <string name="calibration_car_verify">Raak het groene doel aan om deze kalibratie te houden (%1$d s)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="notif_assistant_no_car_screen">%1$s heeft geen autoscherm: het is geopend op de telefoon</string>
     <string name="setup_toggle_location_off_always_title">Ook als deze al aan stond</string>
     <string name="setup_toggle_location_off_always_subtitle">Schakelt locatie ook uit als deze al aan stond toen de auto verbond. Anders wordt alleen locatie uitgeschakeld die door CAR OS is aangezet.</string>
     <string name="carapp_error_stopped_repeatedly">%1$s is drie keer achter elkaar gecrasht en wordt niet meer herstart</string>

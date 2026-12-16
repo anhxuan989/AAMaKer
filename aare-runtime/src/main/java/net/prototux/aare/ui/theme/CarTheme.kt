@@ -36,7 +36,7 @@ import net.prototux.aare.R
 data class CarDimens(
     val touchTarget: Dp = 76.dp,
     val railWidth: Dp = 96.dp,
-    val gutter: Dp = 12.dp,
+    val gutter: Dp = 6.dp,
     val cardRadius: Dp = 28.dp,
     val iconSize: Dp = 36.dp,
 )

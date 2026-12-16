@@ -2,11 +2,9 @@ package net.prototux.aare.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -19,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.provider.Settings as AndroidSettings
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -69,6 +68,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.BubbleChart
@@ -145,8 +145,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import java.text.DateFormat
 import kotlin.math.roundToInt
@@ -162,14 +160,12 @@ import net.prototux.aare.Settings
 import net.prototux.aare.SettingsBackup
 import net.prototux.aare.UpdateChecker
 import net.prototux.aare.audio.CaptureMethod
-import net.prototux.aare.audio.CaptureMethods
 import net.prototux.aare.audio.CaptureOrder
 import net.prototux.aare.root.Root
 import net.prototux.aare.audio.CarMicForApps
 import net.prototux.aare.car.CarData
 import net.prototux.aare.car.CarKeyAction
-import net.prototux.aare.car.DrivingMode
-import net.prototux.aare.car.PhoneLocationFeed
+import net.prototux.aare.car.carKeyLabelRes
 import net.prototux.aare.car.QuirkChoice
 import net.prototux.aare.car.QuirkSettings
 import net.prototux.aare.cert.CertificateDownload
@@ -187,14 +183,16 @@ import net.prototux.aare.host.CarAppInfo
 import net.prototux.aare.host.CarRuntime
 import net.prototux.aare.host.PhoneApp
 import net.prototux.aare.host.UnsupportedCarApp
-import net.prototux.aare.launch.AppLauncher
 import net.prototux.aare.launch.StandaloneDrivingRule
 import net.prototux.aare.ui.car.KnownFloatingBubbleApps
 import net.prototux.aare.launch.effectiveDrivingRule
 import net.prototux.aare.launch.isNavigationApp
 import net.prototux.aare.launch.isStandaloneNavigation
 import net.prototux.aare.mirror.MirrorTouchService
+import net.prototux.aare.permissions.Capability
+import net.prototux.aare.permissions.SetupChecklist
 import net.prototux.aare.service.ProjectionService
+import net.prototux.aare.privileged.Privileged
 import net.prototux.aare.setup.SetupPermissions
 import net.prototux.aare.setup.ShizukuSetup
 import net.prototux.aare.setup.ShizukuSetupClient
@@ -210,9 +208,9 @@ import net.prototux.aare.ui.car.Swatch
 import net.prototux.aare.ui.car.WALLPAPER_NAMES
 import net.prototux.aare.ui.car.composeSplitPairBitmap
 import net.prototux.aare.ui.car.dtcText
+import net.prototux.aare.launch.AppLauncher
 import net.prototux.aare.ui.car.fallbackSplitEndpointLabel
 import net.prototux.aare.ui.car.isPackagePinned
-import net.prototux.aare.ui.car.launchedCandidates
 import net.prototux.aare.ui.car.matchesAppSearch
 import net.prototux.aare.ui.car.movedAmong
 import net.prototux.aare.ui.car.movedBy
@@ -262,7 +260,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** The settings pages, Android Auto style: one per topic, opened from the home page or embedded in AAMaKer. */
-enum class AareSettingsPage(val titleRes: Int, val subtitleRes: Int, val icon: ImageVector) {
+enum class AareSettingsPage(val titleRes: Int, val subtitleRes: Int, val icon: ImageVector, val parent: AareSettingsPage? = null) {
     CAR_SCREEN(R.string.setup_page_car_screen_title, R.string.setup_page_car_screen_subtitle, Icons.Rounded.Dashboard),
     APPS(R.string.setup_page_apps_title, R.string.setup_page_apps_subtitle, Icons.Rounded.Apps),
     ASSISTANT(R.string.assistant_settings_title, R.string.assistant_page_subtitle, Icons.Rounded.Mic),
@@ -273,6 +271,8 @@ enum class AareSettingsPage(val titleRes: Int, val subtitleRes: Int, val icon: I
     HOME_ACTIONS(R.string.home_page_title, R.string.home_page_subtitle, Icons.Rounded.Home),
     ADVANCED(R.string.setup_page_advanced_title, R.string.setup_page_advanced_subtitle, Icons.Rounded.Tune),
     ABOUT(R.string.setup_page_about_title, R.string.setup_page_about_subtitle, Icons.Rounded.Info),
+    /** Opened from [AUDIO], not listed on the home screen. */
+    VISUALS(R.string.visuals_title, R.string.visualizer_toggle_subtitle, Icons.Rounded.GraphicEq, parent = AUDIO),
 }
 
 private typealias Page = AareSettingsPage
@@ -304,7 +304,7 @@ fun EmbeddedAareSettingsMenu(onOpenPage: (AareSettingsPage) -> Unit) {
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
         ) {
-            val pages = AareSettingsPage.entries.filter { it != AareSettingsPage.ABOUT }
+            val pages = AareSettingsPage.entries.filter { it != AareSettingsPage.ABOUT && it.parent == null }
             pages.forEachIndexed { idx, p ->
                 CategoryRow(p) { onOpenPage(p) }
                 if (idx < pages.lastIndex) {
@@ -361,7 +361,12 @@ fun EmbeddedAareSettingsPageContent(
         }
     }
 
-    BackHandler(onBack = onBack)
+    var subPage by rememberSaveable(page) { mutableStateOf<AareSettingsPage?>(null) }
+    val activePage = subPage ?: page
+
+    BackHandler {
+        if (subPage != null) subPage = null else onBack()
+    }
 
     key(settingsGeneration) {
         Column(Modifier.fillMaxSize()) {
@@ -376,16 +381,16 @@ fun EmbeddedAareSettingsPageContent(
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = { if (subPage != null) subPage = null else onBack() }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back))
                         }
                         Spacer(Modifier.width(6.dp))
-                        Icon(page.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                        Icon(activePage.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(page.titleRes), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(activePage.titleRes), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                stringResource(page.subtitleRes),
+                                stringResource(activePage.subtitleRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -399,7 +404,7 @@ fun EmbeddedAareSettingsPageContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                when (page) {
+                when (activePage) {
                     AareSettingsPage.CAR_SCREEN -> {
                         item { CarScreenSettings(settings, refresh) }
                         item { TouchCalibrationCard() }
@@ -414,9 +419,12 @@ fun EmbeddedAareSettingsPageContent(
                             settings = settings,
                             state = state,
                             refresh = refresh,
-                            showHostManagedShizukuActions = !deduplicateHostManagedItems
-                        ) { refresh++ }
+                            showHostManagedShizukuActions = !deduplicateHostManagedItems,
+                            recheck = { refresh++ },
+                            openVisuals = { subPage = AareSettingsPage.VISUALS },
+                        )
                     }
+                    AareSettingsPage.VISUALS -> item { VisualizerSection(settings) }
                     AareSettingsPage.CONNECTION -> item {
                         ConnectionSettings(
                             settings = settings,
@@ -458,14 +466,16 @@ private fun Home() {
     // showing (and, on the next tap, writing back) the values it remembered from before.
     var settingsGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { ProjectionService.startIdleIfEnabled(ctx); ProjectionService.probeUsb(ctx); ProjectionService.probeWireless(ctx); CertificateUpdates.refresh(ctx) }
-    // Re-check permissions and capture methods whenever the user comes back to the app.
+    // Re-check permissions, capture methods, Shizuku and root whenever the user comes back to the app.
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(lifecycle) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refresh++ }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { Privileged.refresh(ctx); refresh++ }
+        }
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer) }
     }
-    BackHandler(enabled = page != null) { page = null }
+    BackHandler(enabled = page != null) { page = page?.parent }
     OldAndroidNotice(settings)
 
     key(settingsGeneration) { AnimatedContent(page, label = "page", transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) }) { p ->
@@ -482,14 +492,14 @@ private fun Home() {
                 item { Setup(state, refresh, { refresh++ }) { page = it } }
                 item {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
-                        Page.entries.forEach { CategoryRow(it) { page = it } }
+                        Page.entries.filter { it.parent == null }.forEach { CategoryRow(it) { page = it } }
                     }
                 }
             }
         } else {
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { page = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back)) }
+                    IconButton(onClick = { page = p.parent }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back)) }
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(p.titleRes), style = MaterialTheme.typography.titleLarge)
                 }
@@ -506,7 +516,8 @@ private fun Home() {
                         Page.APPS -> item { AppsCard(settings) }
                         Page.ASSISTANT -> item { AssistantCard(settings) }
                         Page.MESSAGES -> item { MessageSettings(settings, refresh) }
-                        Page.AUDIO -> item { AudioSettings(settings, state, refresh) { refresh++ } }
+                        Page.AUDIO -> item { AudioSettings(settings, state, refresh, recheck = { refresh++ }) { page = Page.VISUALS } }
+                        Page.VISUALS -> item { VisualizerSection(settings) }
                         Page.CONNECTION -> item { ConnectionSettings(settings, refresh) }
                         Page.CAR_DATA -> item { CarDataCard() }
                         Page.HOME_ACTIONS -> item { HomeActionsSettings() }
@@ -677,9 +688,11 @@ private fun StatusCard(state: ProjectionService.State) {
             Pill(stringResource(R.string.setup_trust_fingerprint_suffix, trustLabel, p.fingerprint.take(16)), null) { ProjectionService.trust(ctx, p.peerKey, p.fingerprint) }
         }
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Disconnect goes below the preview when both don't fit: squeezed beside it, it had no
+        // room left and its label wrapped a letter a line.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(stringResource(R.string.setup_preview_car_screen), Icons.Rounded.Tv) { ctx.startActivity(Intent(ctx, CarPreviewActivity::class.java)) }
-            if (state.connected) Pill(stringResource(R.string.setup_disconnect), null) { ProjectionService.stop(ctx) }
+            if (state.connected) Pill(stringResource(R.string.setup_disconnect), null) { ProjectionService.disconnect(ctx) }
         }
     }
 }
@@ -701,7 +714,6 @@ internal fun Pill(label: String, icon: ImageVector?, onClick: () -> Unit) {
 @Composable
 private fun Setup(state: ProjectionService.State, refresh: Int, recheck: () -> Unit, open: (Page) -> Unit) {
     val ctx = LocalContext.current
-    fun granted(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
     val activity = ctx as? android.app.Activity
     val settings = remember { Settings(ctx) }
     fun rationale(p: String) = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, p)
@@ -719,20 +731,20 @@ private fun Setup(state: ProjectionService.State, refresh: Int, recheck: () -> U
     }
     val runtimePerms = SetupPermissions.forSdk(Build.VERSION.SDK_INT)
     @Suppress("UNUSED_EXPRESSION") refresh
-    val perms = runtimePerms.all(::granted)
-    val notificationAccess = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
-    val audio = CaptureMethods.audioPolicyAvailable(ctx) || CaptureMethods.shizukuAvailable() || CaptureMethods.rootAvailable(ctx) || state.audioCapture
+    val privileged = rememberPrivileged()
+    // The consent from the collected service state, so the card follows it.
+    val rows = SetupChecklist.rows(privileged) { if (it == Capability.SCREEN_CAPTURE) state.audioCapture else it.granted(ctx) }
     // Shown even once everything is granted: the result is the confirmation.
     var granted by remember { mutableStateOf<List<ShizukuSetupClient.Item>?>(null) }
     granted?.let { ShizukuGrantResult(it) { granted = null } }
-    if (perms && notificationAccess && audio) return
+    if (rows.isEmpty()) return
 
     val scope = rememberCoroutineScope()
     var granting by remember { mutableStateOf(false) }
     Section(stringResource(R.string.setup_finish_title)) {
-        if ((!perms || !notificationAccess) && ShizukuSetupClient.available()) {
-            Check(stringResource(R.string.shizuku_setup_title),
-                stringResource(if (granting) R.string.shizuku_setup_working else R.string.shizuku_setup_subtitle), false) {
+        for (row in rows) when (row.item) {
+            SetupChecklist.Item.SHIZUKU_GRANT -> Check(stringResource(R.string.shizuku_setup_title),
+                stringResource(if (granting) R.string.shizuku_setup_working else R.string.shizuku_setup_subtitle), row.done) {
                 if (granting) return@Check
                 granting = true
                 scope.launch {
@@ -743,17 +755,18 @@ private fun Setup(state: ProjectionService.State, refresh: Int, recheck: () -> U
                     recheck()
                 }
             }
+            SetupChecklist.Item.PERMISSIONS ->
+                Check(stringResource(R.string.setup_check_permissions_title), stringResource(R.string.setup_check_permissions_subtitle), row.done) {
+                    rationaleBefore = runtimePerms.filter(::rationale).toSet()
+                    askedBefore = settings.requestedPermissions
+                    settings.requestedPermissions = askedBefore + runtimePerms
+                    permissions.launch(runtimePerms.toTypedArray())
+                }
+            SetupChecklist.Item.NOTIFICATION_ACCESS -> Check(stringResource(R.string.setup_check_notification_access_title),
+                stringResource(R.string.setup_check_notification_access_subtitle), row.done) { ctx.openFix(Capability.NOTIFICATION_LISTENER) }
+            SetupChecklist.Item.AUDIO ->
+                Check(stringResource(R.string.audio_settings_title), stringResource(R.string.setup_check_audio_subtitle), row.done) { open(Page.AUDIO) }
         }
-        Check(stringResource(R.string.setup_check_permissions_title), stringResource(R.string.setup_check_permissions_subtitle), perms) {
-            rationaleBefore = runtimePerms.filter(::rationale).toSet()
-            askedBefore = settings.requestedPermissions
-            settings.requestedPermissions = askedBefore + runtimePerms
-            permissions.launch(runtimePerms.toTypedArray())
-        }
-        Check(stringResource(R.string.setup_check_notification_access_title), stringResource(R.string.setup_check_notification_access_subtitle), notificationAccess) {
-            ctx.startSafely(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS), appDetails(ctx))
-        }
-        Check(stringResource(R.string.audio_settings_title), stringResource(R.string.setup_check_audio_subtitle), audio) { open(Page.AUDIO) }
     }
 }
 
@@ -785,7 +798,7 @@ private fun ShizukuGrantResult(items: List<ShizukuSetupClient.Item>, onDismiss: 
 }
 
 @Composable
-private fun Check(title: String, subtitle: String, done: Boolean, onClick: () -> Unit) {
+internal fun Check(title: String, subtitle: String, done: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !done, onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
@@ -809,8 +822,14 @@ internal fun permissionBlocked(rationaleBefore: Boolean, rationaleAfter: Boolean
     !rationaleAfter && (rationaleBefore || askedBefore)
 
 /** AARE's page in the system settings, where every permission and access can be granted by hand. */
-private fun appDetails(ctx: Context) =
-    Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))
+private fun appDetails(ctx: Context) = Capability.appDetails(ctx)
+
+/** Opens the screen that grants [capability] ([Capability.fixIntent]), else AARE's app settings. */
+private fun Context.openFix(capability: Capability) {
+    val details = appDetails(this)
+    val screen = capability.fixIntent(this) ?: details
+    startSafely(screen, details.takeUnless { screen.action == it.action })
+}
 
 /**
  * Opens a settings screen or a link. Some phones lack the screen (Go builds and OEM ROMs drop some)
@@ -839,14 +858,18 @@ private fun ConnectionSettings(
     var fps60 by remember { mutableStateOf(settings.prefer60fps) }
     var maxH by remember { mutableIntStateOf(settings.maxVideoHeight) }
     var forceH264 by remember { mutableStateOf(settings.forceH264) }
+    var softwareH264 by remember { mutableStateOf(settings.softwareH264Encoder) }
     var constantBitrate by remember { mutableStateOf(settings.constantBitrateVideo) }
     var resume by remember { mutableStateOf(settings.resumeMedia) }
     var stopAudioOnDisconnect by remember { mutableStateOf(settings.stopAudioOnDisconnect) }
     var pauseWhileRecording by remember { mutableStateOf(settings.pauseWhileRecording) }
     var callsOnSpeaker by remember { mutableStateOf(settings.callsOnPhoneSpeaker) }
     var resumeAfterCall by remember { mutableStateOf(settings.resumeAfterCall) }
+    var callsToCar by remember { mutableStateOf(settings.callsToCar) }
     var autoPair by remember { mutableStateOf(settings.autoPairCarBluetooth) }
     var cars by remember { mutableStateOf(settings.knownCars) }
+    // The car "Forget" was pressed for, asked about first.
+    var forgetting by remember { mutableStateOf<String?>(null) }
     var carGps by remember { mutableStateOf(settings.carGpsForPhone) }
     var btAddr by remember { mutableStateOf(settings.phoneBluetoothAddress) }
     val ctx = LocalContext.current
@@ -856,10 +879,8 @@ private fun ConnectionSettings(
     DisposableEffect(pinned) { onDispose(pinned.listen { pins = pinned.all }) }
     // Read here, not in the Section's lambda, so coming back from Developer options re-checks it.
     @Suppress("UNUSED_EXPRESSION") refresh
-    val mockAllowed = PhoneLocationFeed.allowed(ctx)
-    // Opt-in: only the user can grant it, in the app's settings (Location > Allow all the time).
-    val backgroundLocation = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
-        ctx.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+    val mockAllowed = Capability.MOCK_LOCATION.granted(ctx)
+    val backgroundLocation = Capability.BACKGROUND_LOCATION.granted(ctx)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Section(stringResource(R.string.setup_section_connecting)) {
             if (showHostManagedItems) {
@@ -887,6 +908,11 @@ private fun ConnectionSettings(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Toggle(stringResource(R.string.setup_toggle_resume_after_call_title), stringResource(R.string.setup_toggle_resume_after_call_subtitle), resumeAfterCall) {
                     resumeAfterCall = it; settings.resumeAfterCall = it
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !callsOnSpeaker) {
+                Toggle(stringResource(R.string.setup_toggle_calls_to_car_title), stringResource(R.string.setup_toggle_calls_to_car_subtitle), callsToCar) {
+                    callsToCar = it; settings.callsToCar = it
                 }
             }
             Toggle(stringResource(R.string.setup_toggle_auto_pair_title), stringResource(R.string.setup_toggle_auto_pair_subtitle), autoPair) {
@@ -923,7 +949,14 @@ private fun ConnectionSettings(
             }
         }
         Section(stringResource(R.string.setup_section_location)) {
-            if (remember { AppLauncher.available(ctx) }) {
+            val locationPrivileged = rememberPrivileged()
+            if (locationPrivileged.locationBridge) {
+                var bridge by remember { mutableStateOf(settings.locationForCarApps) }
+                Toggle(stringResource(R.string.setup_toggle_location_for_car_apps_title), stringResource(R.string.setup_toggle_location_for_car_apps_subtitle), bridge) {
+                    bridge = it; settings.locationForCarApps = it
+                }
+            }
+            if (locationPrivileged.locationSwitch) {
                 var locationOn by remember { mutableStateOf(settings.locationOnInCar) }
                 Toggle(stringResource(R.string.setup_toggle_location_on_title), stringResource(R.string.setup_toggle_location_on_subtitle), locationOn) {
                     locationOn = it; settings.locationOnInCar = it
@@ -943,11 +976,11 @@ private fun ConnectionSettings(
                 carGps = it; settings.carGpsForPhone = it
             }
             if (carGps) Check(stringResource(R.string.setup_check_mock_location_title), stringResource(R.string.setup_check_mock_location_subtitle), mockAllowed) {
-                ctx.startSafely(Intent(AndroidSettings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), appDetails(ctx))
+                ctx.openFix(Capability.MOCK_LOCATION)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Capability.BACKGROUND_LOCATION.appliesOn(Build.VERSION.SDK_INT)) {
                 Check(stringResource(R.string.setup_check_background_location_title), stringResource(R.string.setup_check_background_location_subtitle),
-                    backgroundLocation) { ctx.startSafely(appDetails(ctx)) }
+                    backgroundLocation) { ctx.openFix(Capability.BACKGROUND_LOCATION) }
             }
         }
         Section(stringResource(R.string.setup_section_video)) {
@@ -957,6 +990,11 @@ private fun ConnectionSettings(
             }
             Text(stringResource(R.string.setup_hint_lower_resolution), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Toggle(stringResource(R.string.setup_toggle_force_h264_title), stringResource(R.string.setup_toggle_force_h264_subtitle), forceH264) { forceH264 = it; settings.forceH264 = it }
+            if (forceH264) {
+                Toggle(stringResource(R.string.setup_toggle_software_h264_title), stringResource(R.string.setup_toggle_software_h264_subtitle), softwareH264) {
+                    softwareH264 = it; settings.softwareH264Encoder = it
+                }
+            }
             Toggle(stringResource(R.string.setup_toggle_constant_bitrate_title), stringResource(R.string.setup_toggle_constant_bitrate_subtitle), constantBitrate) {
                 constantBitrate = it; settings.constantBitrateVideo = it
             }
@@ -972,14 +1010,42 @@ private fun ConnectionSettings(
                         Text(stringResource(R.string.setup_car_last_connected, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(time)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { settings.forgetCar(name); cars = settings.knownCars }) { Text(stringResource(R.string.setup_action_forget)) }
+                    TextButton(onClick = { forgetting = name }) { Text(stringResource(R.string.setup_action_forget)) }
                 }
+            }
+            forgetting?.let { name ->
+                AlertDialog(
+                    onDismissRequest = { forgetting = null },
+                    title = { Text(stringResource(R.string.setup_forget_car_title, name)) },
+                    text = { Text(stringResource(R.string.setup_forget_car_body)) },
+                    confirmButton = {
+                        TextButton(onClick = { settings.forgetCar(name); cars = settings.knownCars; forgetting = null }) {
+                            Text(stringResource(R.string.setup_action_forget))
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { forgetting = null }) { Text(stringResource(R.string.common_cancel)) } },
+                )
             }
         }
         Section(stringResource(R.string.setup_section_trusted_head_units)) {
             Text(stringResource(R.string.setup_trusted_head_units_hint),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (pins.isEmpty()) Text(stringResource(R.string.setup_trusted_head_units_empty), style = MaterialTheme.typography.bodyMedium)
+            // The trusted head unit "Forget" was pressed for (its key), asked about first.
+            var forgettingPin by remember { mutableStateOf<String?>(null) }
+            forgettingPin?.let { key ->
+                AlertDialog(
+                    onDismissRequest = { forgettingPin = null },
+                    title = { Text(stringResource(R.string.setup_forget_car_title, headUnitLabel(ctx, key))) },
+                    text = { Text(stringResource(R.string.setup_forget_trusted_body)) },
+                    confirmButton = {
+                        TextButton(onClick = { pinned.forget(key); pins = pinned.all; forgettingPin = null }) {
+                            Text(stringResource(R.string.setup_action_forget))
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { forgettingPin = null }) { Text(stringResource(R.string.common_cancel)) } },
+                )
+            }
             pins.entries.sortedBy { it.key }.forEach { (key, shas) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -988,7 +1054,7 @@ private fun ConnectionSettings(
                         val fpTemplate = stringResource(R.string.setup_sha256_fingerprint)
                         Text(shas.joinToString { fpTemplate.format(it.take(16)) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { pinned.forget(key); pins = pinned.all }) { Text(stringResource(R.string.setup_action_forget)) }
+                    TextButton(onClick = { forgettingPin = key }) { Text(stringResource(R.string.setup_action_forget)) }
                 }
             }
         }
@@ -1049,7 +1115,7 @@ private fun AndroidAutoCard(refresh: Int) {
     var changed by remember { mutableIntStateOf(0) }
     val state = remember(refresh, changed) { client.androidAutoState() }
     if (state == ShizukuSetup.AndroidAutoState.NOT_INSTALLED) return
-    val shizuku = ShizukuSetupClient.available()
+    val shizuku = rememberPrivileged().setupGrants
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -1102,30 +1168,43 @@ private fun headUnitLabel(ctx: android.content.Context, key: String): String = w
 
 /**
  * Root for the whole app (see Root): off until the user turns it on, which asks the root manager
- * once. Before that AARE only looks for su, to say whether there is any.
+ * once. Before that AARE only looks for su, to say whether there is any. Allowed but refused by su
+ * since (in this run) shows as off and refused, so turning it on asks again.
  */
 @Composable
 private fun RootCard(settings: Settings) {
     val ctx = LocalContext.current
+    val privileged = rememberPrivileged()
     var allowed by remember { mutableStateOf(settings.rootAllowed) }
     var asking by remember { mutableStateOf(false) }
     var refused by remember { mutableStateOf(false) }
+    // No answer in time (a prompt left open) isn't a refusal: say so, and root stays unmarked.
+    var noAnswer by remember { mutableStateOf(false) }
     val found = remember { Root.found() }
+    val usable = allowed && !privileged.rootRefused
     Section(stringResource(R.string.root_title)) {
         Toggle(stringResource(R.string.root_toggle_title), stringResource(when {
             asking -> R.string.root_asking
-            allowed -> R.string.root_allowed
-            refused -> R.string.root_refused
+            usable -> R.string.root_allowed
+            refused || privileged.rootRefused -> R.string.root_refused
+            noAnswer -> R.string.root_no_answer
             found -> R.string.root_found
             else -> R.string.root_not_found
-        }), allowed) { on ->
+        }), usable) { on ->
             if (!on) {
                 Root.forbid(ctx)
                 allowed = false
             } else if (!asking) {
                 asking = true
                 refused = false
-                Root.ask(ctx) { granted -> asking = false; allowed = granted; refused = !granted }
+                noAnswer = false
+                Root.ask(ctx) { granted ->
+                    asking = false
+                    allowed = granted
+                    // Root.ask marks a clear no in Privileged before calling back; anything else timed out.
+                    refused = !granted && Privileged.state.value.rootRefused
+                    noAnswer = !granted && !refused
+                }
             }
         }
     }
@@ -1178,11 +1257,11 @@ private fun MessageSettings(settings: Settings, refresh: Int) {
     var voiceReply by remember { mutableStateOf(settings.voiceReply) }
     var replyText by remember { mutableStateOf(settings.autoReplyText) }
     @Suppress("UNUSED_EXPRESSION") refresh
-    val access = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+    val access = Capability.NOTIFICATION_LISTENER.granted(ctx)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     Section(stringResource(R.string.msg_settings_title)) {
         if (!access) Check(stringResource(R.string.setup_check_notification_access_title), stringResource(R.string.msg_check_notification_access_subtitle), false) {
-            ctx.startSafely(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS), appDetails(ctx))
+            ctx.openFix(Capability.NOTIFICATION_LISTENER)
         }
         Toggle(stringResource(R.string.msg_toggle_banners_title), stringResource(R.string.msg_toggle_banners_subtitle), banners) { banners = it; settings.messageBanners = it }
         Toggle(stringResource(R.string.msg_toggle_group_title), stringResource(R.string.msg_toggle_group_subtitle), groups) { groups = it; settings.groupMessages = it }
@@ -1211,8 +1290,8 @@ private fun MessageSettings(settings: Settings, refresh: Int) {
         Toggle(stringResource(R.string.msg_toggle_dnd_title), stringResource(R.string.msg_toggle_dnd_subtitle), dnd) {
             dnd = it; settings.dndWhileDriving = it
         }
-        if (dnd) Check(stringResource(R.string.msg_check_dnd_access_title), stringResource(R.string.msg_check_dnd_access_subtitle), DrivingMode.accessGranted(ctx)) {
-            ctx.startSafely(Intent(AndroidSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), appDetails(ctx))
+        if (dnd) Check(stringResource(R.string.msg_check_dnd_access_title), stringResource(R.string.msg_check_dnd_access_subtitle), Capability.DO_NOT_DISTURB.granted(ctx)) {
+            ctx.openFix(Capability.DO_NOT_DISTURB)
         }
         Toggle(stringResource(R.string.msg_toggle_autoreply_title), stringResource(R.string.msg_toggle_autoreply_subtitle), autoReply) {
             autoReply = it; settings.autoReply = it
@@ -1250,12 +1329,14 @@ private fun CarScreenSettings(settings: Settings, refresh: Int) {
     var chrome by remember { mutableStateOf(settings.carChrome) }
     var phoneScreen by remember { mutableStateOf(settings.phoneScreen) }
     var darkBar by remember { mutableStateOf(settings.darkBar) }
+    var hideBar by remember { mutableStateOf(settings.hideBar) }
     var splitScreen by remember { mutableStateOf(settings.splitScreen) }
     var railWidgets by remember { mutableStateOf(RailWidget.parse(settings.railWidgets)) }
     var textSize by remember { mutableStateOf(settings.carTextSize) }
     var controlSize by remember { mutableStateOf(settings.carControlSize) }
     var cards by remember { mutableStateOf(DashCard.parse(settings.dashboardCards)) }
     var mapBig by remember { mutableStateOf(settings.dashboardMapBig) }
+    var dashCustom by remember { mutableStateOf(settings.dashboardCustom) }
     var passenger by remember { mutableStateOf(settings.ignoreDriving) }
     var weather by remember { mutableStateOf(settings.showWeather) }
     var agendaCount by remember { mutableStateOf(settings.calendarAgendaCount) }
@@ -1275,8 +1356,7 @@ private fun CarScreenSettings(settings: Settings, refresh: Int) {
         }
     }
     @Suppress("UNUSED_EXPRESSION") refresh
-    val touch = AndroidSettings.Secure.getString(ctx.contentResolver, AndroidSettings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        .split(':').any { ComponentName.unflattenFromString(it) == ComponentName(ctx, MirrorTouchService::class.java) }
+    val touch = Capability.ACCESSIBILITY_TOUCH.granted(ctx)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Section(stringResource(R.string.setup_section_look)) {
             StyleChoices(
@@ -1308,6 +1388,7 @@ private fun CarScreenSettings(settings: Settings, refresh: Int) {
             }
             Text(stringResource(R.string.setup_hint_status_items), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Toggle(stringResource(R.string.setup_toggle_dark_bar_title), stringResource(R.string.setup_toggle_dark_bar_subtitle), darkBar) { darkBar = it; settings.darkBar = it }
+            Toggle(stringResource(R.string.setup_toggle_hide_bar_title), stringResource(R.string.setup_toggle_hide_bar_subtitle), hideBar) { hideBar = it; settings.hideBar = it }
             Toggle(stringResource(R.string.setup_toggle_split_screen_title), stringResource(R.string.setup_toggle_split_screen_subtitle), splitScreen) {
                 splitScreen = it; settings.splitScreen = it
             }
@@ -1337,19 +1418,34 @@ private fun CarScreenSettings(settings: Settings, refresh: Int) {
             Toggle(stringResource(R.string.setup_toggle_weather_title), stringResource(R.string.setup_toggle_weather_subtitle), weather) {
                 weather = it; settings.showWeather = it
             }
-            Spacer(Modifier.height(8.dp))
-            DashboardCardsEditor(cards, 48.dp) { cards = it; settings.dashboardCards = it.map(DashCard::id) }
+            // Automatic (the cards in order and the big map) or the layouts made in the layout editor;
+            // the switch picks what the car shows, and the options for it.
             Spacer(Modifier.height(12.dp))
+            Choices(stringResource(R.string.dash_mode_title), listOf("auto" to stringResource(R.string.dash_mode_auto), "custom" to stringResource(R.string.dash_mode_custom)),
+                if (dashCustom) "custom" else "auto") { dashCustom = it == "custom"; settings.dashboardCustom = dashCustom }
+            Text(stringResource(if (dashCustom) R.string.dash_mode_custom_hint else R.string.dash_mode_auto_hint),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+            if (dashCustom) {
+                DashLayoutPhoneEditor(settings)
+            } else {
+                DashboardCardsEditor(cards, 48.dp) { cards = it; settings.dashboardCards = it.map(DashCard::id) }
+                Spacer(Modifier.height(8.dp))
+                Toggle(stringResource(R.string.dash_map_big_title), stringResource(R.string.dash_map_big_subtitle), mapBig) {
+                    mapBig = it; settings.dashboardMapBig = it
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.dash_settings_card_options_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
             Choices(stringResource(R.string.setup_choice_map_inset), listOf("0" to stringResource(R.string.setup_map_inset_none), "24" to stringResource(R.string.setup_map_inset_small),
                 "40" to stringResource(R.string.setup_map_inset_medium), "56" to stringResource(R.string.setup_map_inset_large)), mapInset.toString()) {
                 mapInset = it.toInt(); settings.mapCardBottomInset = mapInset
             }
             Text(stringResource(R.string.setup_hint_map_inset),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            Toggle(stringResource(R.string.dash_map_big_title), stringResource(R.string.dash_map_big_subtitle), mapBig) {
-                mapBig = it; settings.dashboardMapBig = it
-            }
             Spacer(Modifier.height(12.dp))
             Choices(stringResource(R.string.setup_choice_agenda_count), (1..5).map { it.toString() to it.toString() }, agendaCount.toString()) {
                 agendaCount = it.toInt(); settings.calendarAgendaCount = it.toInt()
@@ -1367,7 +1463,7 @@ private fun CarScreenSettings(settings: Settings, refresh: Int) {
             }
             if (phoneScreen) {
                 Check(stringResource(R.string.phone_check_touch_title), stringResource(R.string.phone_check_touch_subtitle), touch) {
-                    ctx.startSafely(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS), appDetails(ctx))
+                    ctx.openFix(Capability.ACCESSIBILITY_TOUCH)
                 }
                 Text(stringResource(R.string.phone_hint_touch_capture),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1394,7 +1490,7 @@ private fun saveWallpaper(context: android.content.Context, uri: Uri): Boolean {
  * Decodes [uri] upright (cameras store portrait photos sideways with an EXIF orientation tag) and
  * already scaled down towards [maxPx], so a 200 MP photo is never decoded at full size.
  */
-private fun decodeWallpaper(context: android.content.Context, uri: Uri, maxPx: Int): Bitmap {
+internal fun decodeWallpaper(context: android.content.Context, uri: Uri, maxPx: Int): Bitmap {
     val resolver = context.contentResolver
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         // ImageDecoder applies the EXIF orientation itself.
@@ -1653,6 +1749,15 @@ private fun AppsCard(settings: Settings, showDefaultNavSection: Boolean = false)
     var browser by remember { mutableStateOf(settings.browser) }
     var browserUrl by remember { mutableStateOf(settings.browserUrl) }
     var ignoreDriving by remember { mutableStateOf(settings.ignoreDriving) }
+    var videos by remember { mutableStateOf(settings.videos) }
+    var videosAllowed by remember { mutableStateOf(net.prototux.aare.player.LocalVideos.granted(ctx)) }
+    val videoPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        videosAllowed = ok
+        val activity = ctx as? android.app.Activity
+        if (!ok && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, net.prototux.aare.player.LocalVideos.permission)) {
+            ctx.startSafely(appDetails(ctx))
+        }
+    }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var filterMode by rememberSaveable { mutableStateOf(PhoneAppFilterMode.ALL) }
@@ -1675,6 +1780,7 @@ private fun AppsCard(settings: Settings, showDefaultNavSection: Boolean = false)
                 "floating_bubble_disabled_pkgs" -> floatingBubbleDisabledPkgs = settings.floatingBubbleDisabledPackages
                 "phone_screen" -> phoneScreen = settings.phoneScreen
                 "browser" -> browser = settings.browser
+                "videos" -> videos = settings.videos
                 "ignore_driving" -> ignoreDriving = settings.ignoreDriving
             }
         }
@@ -2245,8 +2351,14 @@ private fun AppsCard(settings: Settings, showDefaultNavSection: Boolean = false)
                     }
                 }
             }
+            AppRow(null, stringResource(R.string.videos_app_label), stringResource(R.string.videos_app_row_subtitle), videos) { videos = it; settings.videos = it }
+            if (videos) {
+                Check(stringResource(R.string.videos_check_permission_title), stringResource(R.string.videos_check_permission_subtitle), videosAllowed) {
+                    videoPermission.launch(net.prototux.aare.player.LocalVideos.permission)
+                }
+                JellyfinSettings(settings)
+            }
         }
-
         if (l != null) {
             val activeLaunched = remember(l.allLaunchable, standaloneApps, showAllPhoneApps, standaloneAppPackages, hidden) {
                 l.allLaunchable.filter { app ->
@@ -2259,8 +2371,8 @@ private fun AppsCard(settings: Settings, showDefaultNavSection: Boolean = false)
                     )
                 }
             }
-            AppOrder(settings, l, activeLaunched, hidden, phoneScreen, browser, splitShortcuts, searchQuery)
-            RailAppsSection(settings, l, activeLaunched, hidden, phoneScreen, browser, splitShortcuts, searchQuery)
+            AppOrder(settings, l, activeLaunched, hidden, phoneScreen, browser, videos, splitShortcuts, searchQuery)
+            RailAppsSection(settings, l, activeLaunched, hidden, phoneScreen, browser, videos, splitShortcuts, searchQuery)
         }
 
         val unsupported = l?.unsupported.orEmpty()
@@ -2989,6 +3101,7 @@ private fun singleAppCandidates(
     hidden: Set<String>,
     phoneScreen: Boolean,
     browser: Boolean,
+    videos: Boolean = false,
 ): List<Triple<String, String, android.graphics.Bitmap?>> {
     val ctx = LocalContext.current
     val homeApp = remember { HomeStore(ctx).load().hasContent }
@@ -2999,6 +3112,7 @@ private fun singleAppCandidates(
     val notifLabel = stringResource(R.string.setup_app_entry_notifications)
     val phoneScreenLabel = stringResource(R.string.phone_section_title)
     val browserLabel = stringResource(R.string.browser_app_label)
+    val videosLabel = stringResource(R.string.videos_app_label)
     val homeLabel = stringResource(R.string.home_app_label)
     return remember(
         l,
@@ -3006,6 +3120,7 @@ private fun singleAppCandidates(
         hidden,
         phoneScreen,
         browser,
+        videos,
         homeApp,
         aaFmt,
         phoneLabel,
@@ -3013,6 +3128,7 @@ private fun singleAppCandidates(
         notifLabel,
         phoneScreenLabel,
         browserLabel,
+        videosLabel,
         homeLabel,
     ) {
         buildList {
@@ -3050,6 +3166,7 @@ private fun singleAppCandidates(
             if (CarRuntime.NOTIFICATIONS_ID !in hidden) add(Triple(CarRuntime.NOTIFICATIONS_ID, notifLabel, null))
             if (phoneScreen) add(Triple(CarRuntime.PHONE_SCREEN_ID, phoneScreenLabel, null))
             if (browser) add(Triple(CarRuntime.BROWSER_ID, browserLabel, null))
+            if (videos) add(Triple(CarRuntime.VIDEOS_ID, videosLabel, null))
             if (homeApp) add(Triple(CarRuntime.HOME_ID, homeLabel, null))
         }
     }
@@ -3066,9 +3183,10 @@ private fun launcherCandidates(
     hidden: Set<String>,
     phoneScreen: Boolean,
     browser: Boolean,
+    videos: Boolean = false,
     splitShortcuts: List<SplitPairShortcut> = emptyList(),
 ): List<Triple<String, String, android.graphics.Bitmap?>> {
-    val singles = singleAppCandidates(l, activeLaunched, hidden, phoneScreen, browser)
+    val singles = singleAppCandidates(l, activeLaunched, hidden, phoneScreen, browser, videos)
     val byId = remember(singles) { singles.associateBy { it.first } }
     val shortcutTriples = remember(splitShortcuts, byId, hidden) {
         splitShortcuts.mapNotNull { sc ->
@@ -3087,6 +3205,94 @@ private fun launcherCandidates(
     return shortcutTriples + singles
 }
 
+/** Signing in to a Jellyfin server for the car's Videos app. The password is sent once and not kept. */
+@Composable
+private fun JellyfinSettings(settings: Settings) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var account by remember { mutableStateOf(net.prototux.aare.player.JellyfinAccount.load(settings)) }
+    var server by remember {
+        mutableStateOf(settings.jellyfinServer?.ifBlank { null } ?: net.prototux.aare.player.JellyfinClient.DEFAULT_SERVER)
+    }
+    var allowLanHttp by remember { mutableStateOf(settings.jellyfinAllowLanHttp) }
+    var user by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.jellyfin_title), style = MaterialTheme.typography.titleSmall)
+        val a = account
+        if (a != null) {
+            Text(stringResource(R.string.jellyfin_signed_in, a.userName, a.serverLabel), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.OutlinedButton(onClick = {
+                net.prototux.aare.player.JellyfinAccount.clear(settings)
+                DiagLog.add("jellyfin: signed out")
+                account = null
+            }) { Text(stringResource(R.string.jellyfin_sign_out)) }
+            if (a.server.startsWith("http://", ignoreCase = true)) {
+                Toggle(
+                    stringResource(R.string.jellyfin_http_lan_title),
+                    stringResource(R.string.jellyfin_http_lan_subtitle),
+                    allowLanHttp,
+                ) {
+                    allowLanHttp = it
+                    settings.jellyfinAllowLanHttp = it
+                    account = net.prototux.aare.player.JellyfinAccount.load(settings)
+                }
+            }
+            var maxKbps by remember { mutableIntStateOf(settings.jellyfinMaxKbps) }
+            Choices(stringResource(R.string.jellyfin_quality_title), listOf(0, 8_000, 4_000, 2_000).map {
+                "$it" to if (it == 0) stringResource(R.string.jellyfin_quality_original) else "${it / 1000} Mbps"
+            }, "$maxKbps") { maxKbps = it.toInt(); settings.jellyfinMaxKbps = maxKbps }
+            Text(stringResource(R.string.jellyfin_quality_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@Column
+        }
+        Text(stringResource(R.string.jellyfin_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(value = server, onValueChange = { server = it }, label = { Text(stringResource(R.string.jellyfin_server_label)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri))
+        val refusal = net.prototux.aare.player.JellyfinClient.plainHttpRefusal(server, allowLanHttp)
+        if (refusal != null) {
+            Text(refusal.userMessage(ctx), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        Toggle(
+            stringResource(R.string.jellyfin_http_lan_title),
+            stringResource(R.string.jellyfin_http_lan_subtitle),
+            allowLanHttp,
+        ) { allowLanHttp = it; settings.jellyfinAllowLanHttp = it }
+        OutlinedTextField(value = user, onValueChange = { user = it }, label = { Text(stringResource(R.string.jellyfin_user_label)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(stringResource(R.string.jellyfin_password_label)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password))
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        val serverOk = net.prototux.aare.player.JellyfinClient.hasValidServer(server) && refusal == null
+        androidx.compose.material3.Button(enabled = !busy && serverOk && user.isNotBlank(), onClick = {
+            busy = true; error = null
+            val s = server; val u = user; val p = password; val lan = allowLanHttp
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { net.prototux.aare.player.JellyfinClient.signIn(s, u, p, settings.instanceId, lan) }
+                }
+                busy = false
+                result.onSuccess {
+                    it.save(settings)
+                    // No server or user name: people post this log in issues.
+                    DiagLog.add("jellyfin: signed in")
+                    password = ""
+                    account = it
+                }.onFailure {
+                    // The message never holds the password or the token (JellyfinClient).
+                    error = (it as? net.prototux.aare.player.PlainHttpRefused)?.userMessage(ctx) ?: it.message ?: it.javaClass.simpleName
+                    // The class only: a message can name the server.
+                    DiagLog.add("jellyfin: sign-in failed (${it.javaClass.simpleName})")
+                }
+            }
+        }) { Text(stringResource(if (busy) R.string.jellyfin_signing_in else R.string.jellyfin_sign_in)) }
+    }
+}
+
 /** The order of the car's app list: the visible apps, sorted by dragging. */
 @Composable
 private fun AppOrder(
@@ -3096,10 +3302,11 @@ private fun AppOrder(
     hidden: Set<String>,
     phoneScreen: Boolean,
     browser: Boolean,
+    videos: Boolean,
     splitShortcuts: List<SplitPairShortcut>,
     searchQuery: String,
 ) {
-    val all = launcherCandidates(l, activeLaunched, hidden, phoneScreen, browser, splitShortcuts)
+    val all = launcherCandidates(l, activeLaunched, hidden, phoneScreen, browser, videos, splitShortcuts)
     var order by remember { mutableStateOf(settings.appOrder) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val index = order.withIndex().associate { (i, k) -> k to i }
@@ -3146,10 +3353,11 @@ private fun RailAppsSection(
     hidden: Set<String>,
     phoneScreen: Boolean,
     browser: Boolean,
+    videos: Boolean,
     splitShortcuts: List<SplitPairShortcut>,
     searchQuery: String,
 ) {
-    val candidates = launcherCandidates(l, activeLaunched, hidden, phoneScreen, browser, splitShortcuts)
+    val candidates = launcherCandidates(l, activeLaunched, hidden, phoneScreen, browser, videos, splitShortcuts)
     var compact by remember { mutableStateOf(settings.compactRail) }
     var spacing by remember { mutableStateOf(settings.railSpacing) }
     var chosen by remember { mutableStateOf(settings.railApps) }
@@ -3210,6 +3418,7 @@ private fun RailAppsSection(
 private fun AppGroup(title: String) {
     Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
 }
+
 
 /**
  * What a launched app may do while driving. "Navigation" is offered to navigation apps only: any
@@ -3323,7 +3532,7 @@ private fun AssistantCard(settings: Settings) {
     val phoneDefault = remember { Assistants.phoneDefault(ctx) }
     var chosen by remember { mutableStateOf(settings.assistantPackage) }
     var onCarScreen by remember { mutableStateOf(settings.assistantOnCarScreen) }
-    val launcherAvailable = remember { AppLauncher.available(ctx) }
+    val launcherAvailable = rememberPrivileged().appLauncher
     fun choose(pkg: String?) { chosen = pkg; settings.assistantPackage = pkg }
     Section(stringResource(R.string.assistant_settings_title)) {
         val defaultLabel = phoneDefault?.let { pkg -> choices.firstOrNull { it.packageName == pkg }?.label ?: Assistants.label(ctx, pkg) ?: pkg }
@@ -3723,9 +3932,15 @@ private fun CarQuirkRows(car: String, known: KnownHeadUnits) {
     QuirkRow(stringResource(R.string.quirks_pause_on_guidance_only_title), stringResource(R.string.quirks_pause_on_guidance_only_subtitle), q.pauseOnGuidanceOnly, on, off) {
         set(q.copy(pauseOnGuidanceOnly = it))
     }
+    QuirkRow(stringResource(R.string.quirks_ask_again_when_refused_title), stringResource(R.string.quirks_ask_again_when_refused_subtitle), q.askAgainWhenRefused, on, off) {
+        set(q.copy(askAgainWhenRefused = it))
+    }
     QuirkRow(stringResource(R.string.quirks_wireless_title), stringResource(R.string.quirks_wireless_subtitle), q.wireless,
         stringResource(R.string.quirks_wireless_allow), stringResource(R.string.quirks_wireless_block)) {
         set(q.copy(wireless = it))
+    }
+    QuirkRow(stringResource(R.string.quirks_changing_wifi_title), stringResource(R.string.quirks_changing_wifi_subtitle), q.changingWifi, on, off) {
+        set(q.copy(changingWifi = it))
     }
     QuirkRow(stringResource(R.string.quirks_force_electric_title), stringResource(R.string.quirks_force_electric_subtitle), q.forceElectric, on, off) {
         set(q.copy(forceElectric = it))
@@ -3738,6 +3953,28 @@ private fun CarQuirkRows(car: String, known: KnownHeadUnits) {
     }
     QuirkRow(stringResource(R.string.quirks_video_headers_once_title), stringResource(R.string.quirks_video_headers_once_subtitle), q.videoHeadersOnce, on, off) {
         set(q.copy(videoHeadersOnce = it))
+    }
+    QuirkRow(stringResource(R.string.quirks_start_video_on_focus_title), stringResource(R.string.quirks_start_video_on_focus_subtitle), q.startVideoOnFocus, on, off) {
+        set(q.copy(startVideoOnFocus = it))
+    }
+    AskProjectionRow(q.askProjectionSeconds) { set(q.copy(askProjectionSeconds = it)) }
+}
+
+/** "Ask to be shown at connection": Automatic (null), Off (0), or how many seconds to keep asking. */
+@Composable
+private fun AskProjectionRow(value: Int?, onSelect: (Int?) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(stringResource(R.string.quirks_ask_projection_title), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.quirks_ask_projection_subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        val options = listOf<Pair<Int?, String>>(null to stringResource(R.string.quirks_automatic), 0 to stringResource(R.string.quirks_off)) +
+            QuirkSettings.ASK_PROJECTION_CHOICES.map { it to stringResource(R.string.quirks_seconds, it) }
+        // Chips, not segments: five segments squeeze "Automatic" out on a narrow phone; chips wrap.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (v, label) ->
+                FilterChip(selected = v == value, onClick = { onSelect(v) }, label = { Text(label, maxLines = 1) })
+            }
+        }
     }
 }
 
@@ -3863,9 +4100,20 @@ private fun CarButtonsCard(settings: Settings) {
         if (seen.isEmpty()) {
             Text(stringResource(R.string.setup_car_buttons_empty), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
         }
-        seen.toList().sortedBy { (_, name) -> name }.forEach { (code, name) ->
+        val ctx = LocalContext.current
+        // A readable name for each key ("Back", "Button 1"), the stored one ("KEYCODE_…") for the rest.
+        val labelled = seen.map { (code, name) ->
+            val res = carKeyLabelRes(code)
+            code to when {
+                res == null -> name.removePrefix("KEYCODE_")
+                code in KeyEvent.KEYCODE_BUTTON_1..KeyEvent.KEYCODE_BUTTON_16 -> ctx.getString(res, code - KeyEvent.KEYCODE_BUTTON_1 + 1)
+                else -> ctx.getString(res)
+            }
+        }
+        // Eleven actions don't fit a row of Choices: a drop-down each.
+        labelled.sortedBy { (_, label) -> label }.forEach { (code, label) ->
             Spacer(Modifier.height(12.dp))
-            Choices(name, options, map[code] ?: CAR_BUTTON_DEFAULT) { choice ->
+            Select(label, options, map[code] ?: CAR_BUTTON_DEFAULT) { choice ->
                 map = if (choice == CAR_BUTTON_DEFAULT) map - code else map + (code to choice)
                 settings.carKeyMap = map
             }

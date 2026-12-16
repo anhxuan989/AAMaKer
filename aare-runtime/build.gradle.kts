@@ -74,6 +74,8 @@ dependencies {
     implementation(libs.androidx.car.app.aare)
     implementation(libs.androidx.car.app.projected.aare)
     implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)

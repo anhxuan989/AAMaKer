@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">让你在车机上操作手机屏幕：CAR OS 会将车机屏幕上的点击重放到手机上，并检测当前最前台的应用，因此行驶时手机屏幕会保持暂停，除非显示的是导航应用。CAR OS 不会读取其他任何内容。</string>
     <string name="mirror_locked_placeholder">手机锁屏时屏幕镜像会暂停。解锁手机即可显示。</string>
     <string name="mirror_driving_no_accessibility">行驶中手机屏幕会暂停。若要在行驶中显示导航应用，请在手机的无障碍设置中开启 CAR OS：它会告诉 CAR OS 当前打开的是哪个应用。</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">手机屏幕需要 Android 的屏幕录制权限。请在手机上打开 CAR OS 的车载音频设置，点按“屏幕录制权限”，然后选择“整个屏幕”。</string>
     <string name="mirror_capture_failed">Android 拒绝共享手机屏幕。请在手机上的 CAR OS 车载音频设置中再次点按“屏幕录制权限”，然后选择“整个屏幕”。</string>
     <string name="mirror_need_accessibility">要在车机上操作手机，请在手机的无障碍设置中开启 CAR OS。</string>
-
     <string name="common_back">返回</string>
     <string name="common_up">向上</string>
     <string name="common_down">向下</string>
@@ -21,7 +20,6 @@
     <string name="common_no_items">没有项目</string>
     <string name="common_unsupported_screen">此界面暂不支持</string>
     <string name="common_loading">加载中</string>
-
     <string name="setup_page_car_screen_title">车机屏幕</string>
     <string name="setup_page_car_screen_subtitle">颜色、导航条位置、手机屏幕</string>
     <string name="setup_page_apps_title">应用</string>
@@ -107,10 +105,6 @@
     <string name="setup_toggle_split_screen_subtitle">在车机导航条上长按应用，即可在当前应用旁打开（任务栏布局，仅限宽屏）</string>
     <string name="car_split_close">关闭分屏</string>
     <string name="car_split_open_beside">在当前应用旁打开</string>
-    <string name="car_split_pick_app">选择第二个应用</string>
-    <string name="car_split_swap">交换左右窗口</string>
-    <string name="app_label_android_auto_format">%1$s (AA)</string>
-    <string name="app_badge_android_auto">Android Auto 界面</string>
     <string name="setup_choice_text_size">文字大小</string>
     <string name="setup_choice_control_size">控件大小</string>
     <string name="setup_choice_size_default">默认</string>
@@ -187,6 +181,28 @@
     <string name="setup_car_action_open_media">打开媒体应用</string>
     <string name="setup_car_action_open_phone">打开电话应用</string>
     <string name="setup_car_action_nothing">无操作</string>
+    <string name="setup_car_key_up">上</string>
+    <string name="setup_car_key_down">下</string>
+    <string name="setup_car_key_left">左</string>
+    <string name="setup_car_key_right">右</string>
+    <string name="setup_car_key_select">选择（按下旋钮）</string>
+    <string name="setup_car_key_back">返回</string>
+    <string name="setup_car_key_home">主屏幕</string>
+    <string name="setup_car_key_menu">菜单</string>
+    <string name="setup_car_key_search">搜索 / 语音</string>
+    <string name="setup_car_key_call">拨打</string>
+    <string name="setup_car_key_end_call">挂断</string>
+    <string name="setup_car_key_play_pause">播放/暂停</string>
+    <string name="setup_car_key_next">下一首</string>
+    <string name="setup_car_key_previous">上一首</string>
+    <string name="setup_car_key_volume_up">音量加</string>
+    <string name="setup_car_key_volume_down">音量减</string>
+    <string name="setup_car_key_mute">静音</string>
+    <string name="setup_car_key_media">媒体</string>
+    <string name="setup_car_key_navigation">导航</string>
+    <string name="setup_car_key_radio">收音机</string>
+    <string name="setup_car_key_tel">电话</string>
+    <string name="setup_car_key_button">按钮 %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · 与 Google 无关联。Android Auto 是 Google LLC 的商标。</string>
     <string name="setup_choice_style">样式</string>
     <string name="setup_choice_theme">主题</string>
@@ -211,7 +227,6 @@
     <string name="setup_switch_passenger">乘客模式：不限制行驶中操作（驾驶员不得使用屏幕）</string>
     <string name="setup_switch_message_notifications">消息通知</string>
     <string name="setup_switch_audio_next_connection">车内手机音频（下次连接生效）</string>
-
     <string name="cert_section_title">手机证书</string>
     <string name="cert_hint">车机会校验手机的证书。开源车机接受自动生成的证书；使用 Google 车机软件的车辆只接受 Google 签发的证书，CAR OS 无法内置该证书。你可以导入自己有权使用的证书（PEM 证书 + PKCS#8 密钥，或 PKCS#12）。你也可以下载从最新版 Android Auto 应用中提取的证书（github.com/iscle/android-auto-certificates）。</string>
     <string name="cert_entry_subtitle">%1$s · 有效期至 %2$s</string>
@@ -230,7 +245,6 @@
     <string name="cert_p12_dialog_title">PKCS#12 密码</string>
     <string name="cert_action_import_confirm">导入</string>
     <string name="cert_imported_fallback">已导入</string>
-
     <string name="huserver_label">车机服务器</string>
     <string name="huserver_toggle_subtitle">类似 Android Auto 的开发者模式，供桌面车机模拟器 DHU、openauto、Headunit Revived 使用。仅可通过 adb 访问：adb forward tcp:5277 localabstract:aare_hu</string>
     <string name="huserver_toggle_network_title">允许来自网络的连接</string>
@@ -241,7 +255,6 @@
     <string name="huserver_toggle_mirror_subtitle">同时向任何连接到此处的设备提供“手机屏幕”。有风险：对方可以查看手机屏幕并进行点击操作，因此除非信任该车机，否则请保持关闭。</string>
     <string name="huserver_toggle_localhost_title">允许 localhost（webaa / paath）</string>
     <string name="huserver_toggle_localhost_subtitle">允许来自手机上某个浏览器版 Android Auto 应用的连接，适用于没有 Android Auto 的车辆（例如 Tesla）。手机上的任何应用都有可能发起连接，因此除非你会用到此类应用，否则请保持关闭。</string>
-
     <string name="msg_settings_title">消息</string>
     <string name="msg_page_subtitle">横幅通知与朗读</string>
     <string name="msg_check_notification_access_subtitle">在车机中查看消息需要此权限</string>
@@ -260,7 +273,6 @@
     <string name="msg_toggle_autoreply_title">自动回复</string>
     <string name="msg_toggle_autoreply_subtitle">自动回复发来消息的人，每次行程中每个对话仅回复一次（不包括群组）</string>
     <string name="msg_autoreply_field_label">回复内容</string>
-
     <string name="audio_settings_title">车载音频</string>
     <string name="audio_page_subtitle">手机声音传到车机的方式</string>
     <string name="audio_toggle_enable_title">车内手机音频</string>
@@ -288,7 +300,6 @@
     <string name="audio_car_mic_ready">已就绪：开启或关闭立即生效，连接期间也是如此。</string>
     <string name="audio_car_mic_needs_android10">需要 Android 10 或更高版本。</string>
     <string name="audio_car_mic_needs_shizuku">需要运行 Shizuku 并允许 CAR OS 使用（见上方的 Shizuku 方式）。</string>
-
     <string name="phone_section_title">手机屏幕</string>
     <string name="phone_toggle_enable_title">车内手机屏幕镜像</string>
     <string name="phone_toggle_enable_subtitle">手机自身的屏幕，用于 CAR OS 无法承载的应用（如 Google Maps、Waze）。手机锁屏时会暂停，行驶中除非有导航应用正在引导也会暂停。除非在车机服务器中启用，否则该服务器不提供此功能</string>
@@ -296,7 +307,6 @@
     <string name="phone_check_touch_subtitle">在无障碍设置中开启 CAR OS。通过非官方渠道安装的应用可能需要先在 CAR OS 的应用信息中开启“允许限制设置”</string>
     <string name="phone_hint_touch_capture">画面使用屏幕录制权限（在车载音频页面选择“整个屏幕”）。</string>
     <string name="phone_app_row_subtitle">手机自身的屏幕，用于 CAR OS 无法承载的应用</string>
-
     <string name="assistant_settings_title">语音助手</string>
     <string name="assistant_page_subtitle">语音按钮打开的内容</string>
     <string name="assistant_same_as_phone">与手机相同</string>
@@ -307,7 +317,6 @@
     <string name="assistant_hint">方向盘语音按钮和状态栏麦克风图标都会打开此助手。带有车载应用的助手（如 Lapin）效果最佳。</string>
     <string name="assistant_car_screen_toggle_title">在车机屏幕上打开没有车机应用的助手</string>
     <string name="assistant_car_screen_toggle_subtitle">停车时，在车机屏幕上而不是手机上显示助手的语音界面。行驶时在手机上打开，除非已开启乘客模式。需要 root 或 Shizuku。</string>
-
     <string name="notif_channel_connection">车辆连接</string>
     <string name="notif_action_stop">停止</string>
     <string name="notif_action_trust">信任</string>
@@ -361,7 +370,6 @@
     <string name="notif_navigation_no_app_text">车机中没有导航应用</string>
     <string name="notif_assistant_title">语音助手</string>
     <string name="notif_assistant_choose_text">在手机上的 CAR OS 设置中选择语音助手</string>
-    <string name="notif_assistant_no_car_screen">%1$s 没有车机界面：已在手机上打开</string>
     <string name="notif_assistant_cant_open">无法打开 %1$s。请在 CAR OS 设置中选择其他语音助手</string>
     <string name="notif_parked_only_title">行驶中不可用</string>
     <string name="notif_parked_only_text">请停车后使用</string>
@@ -370,10 +378,8 @@
     <string name="notif_clear_all">全部清除</string>
     <string name="notif_new_message_placeholder">新消息</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <string name="dash_menu_apps">应用</string>
     <string name="dash_menu_home">主页</string>
-
     <string name="nav_dashboard_no_app_title">没有导航应用</string>
     <string name="nav_dashboard_where_to">去哪儿？</string>
     <string name="nav_dashboard_install_hint">在手机上安装一个支持 Android Auto 的导航应用</string>
@@ -381,7 +387,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s 是手机应用：其地图以全屏打开。</string>
     <string name="nav_guidance_on_phone">%1$s，在手机上</string>
     <string name="nav_next_step_then">然后</string>
-
     <string name="media_fallback_label">音乐</string>
     <string name="media_nothing_playing">当前没有播放内容</string>
     <string name="media_action_previous">上一曲</string>
@@ -405,7 +410,6 @@
     <string name="media_action_pause">暂停</string>
     <string name="media_action_play">播放</string>
     <string name="media_queue_empty">队列为空</string>
-
     <string name="msg_no_access">请在手机上为 CAR OS 授予通知访问权限，以便在此处查看消息</string>
     <string name="msg_listener_not_ready">这里暂时还没有内容</string>
     <string name="msg_reply_sent">回复已发送</string>
@@ -418,10 +422,8 @@
     <string name="msg_reply_hint">发送给 %1$s 的消息</string>
     <string name="msg_message_count_one">1 条消息</string>
     <string name="msg_message_count_many">%1$d 条消息</string>
-
     <string name="assistant_mic_label">语音助手</string>
     <string name="assistant_listening">正在聆听…</string>
-
     <string name="phone_tab_recents">最近通话</string>
     <string name="phone_tab_contacts">联系人</string>
     <string name="phone_tab_keypad">拨号键盘</string>
@@ -448,12 +450,9 @@
     <string name="dash_event_navigate">导航</string>
     <string name="dash_latest_label">最新</string>
     <string name="cluster_arrival_time">预计到达 %1$s</string>
-
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <string name="search_parked_only">停车后才可使用搜索</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">车载屏幕上的应用（高级）</string>
     <string name="standalone_section_warning">这些不是 Android Auto 应用：CAR OS 显示的是它们在手机上的普通界面，默认仅在停车时可用，且需要 root 或 Shizuku。使用风险自负。</string>
@@ -495,7 +494,6 @@
     <string name="setup_page_car_data_subtitle">车辆的实时速度、挡位和传感器数据</string>
     <string name="setup_page_about_title">关于</string>
     <string name="setup_page_about_subtitle">CAR OS 是什么、项目链接，以及是谁帮助开发了它</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">连接到车辆以查看其数据。</string>
     <string name="car_data_section_car">车辆</string>
@@ -550,7 +548,6 @@
     <string name="car_data_app_label">车载数据</string>
     <string name="car_data_show_in_car_title">在车机屏幕上显示</string>
     <string name="car_data_show_in_car_subtitle">在车机中添加一个诊断应用来显示这些实时数据</string>
-
     <!-- about: the About page -->
     <string name="about_section_what_title">CAR OS 是什么</string>
     <string name="about_text">CAR OS 是 Android Auto 手机端的开源重新实现：它直接通过 Android Auto 投屏协议与车辆车机通信，自行绘制车机画面，并运行导航、媒体和消息应用，而无需 Google Play 服务。</string>
@@ -567,7 +564,6 @@
     <string name="about_section_oss_title">开源组件</string>
     <string name="about_oss_libraries_title">库</string>
     <string name="about_oss_protocol_title">协议定义</string>
-
     <string name="obd_adapter_title">读取 OBD2 适配器</string>
     <string name="obd_adapter_subtitle">通过蓝牙配对的 ELM327 适配器，在汽车连接时读取：汽车不会发送给 CAR OS 的发动机数据。只读：CAR OS 从不向汽车写入任何内容。</string>
     <string name="obd_simulated_title">模拟 OBD2 适配器（调试）</string>
@@ -594,7 +590,7 @@
     <string name="vehicles_import">导入文件…</string>
     <string name="vehicles_template">写入模板</string>
     <string name="vehicles_builtin_fixes_title">内置车辆修复</string>
-    <string name="vehicles_builtin_fixes_subtitle">CAR OS 为特定车机提供的修复：在无线连接失败的车机上不用无线、视频尺寸、导航语音、电动车、屏幕像素形状、退出项的名称。关闭时：每辆车的表现与之前相同。vehicles.json 规则可为单辆车开启（builtInFixes）。</string>
+    <string name="vehicles_builtin_fixes_subtitle">CAR OS 为特定车机提供的修复：在无线连接失败的车机上不用无线、视频尺寸、导航语音、电动车、屏幕像素形状、退出项的名称、每次改名的 Wi-Fi。关闭时：每辆车的表现与之前相同。vehicles.json 规则可为单辆车开启（builtInFixes）。</string>
     <string name="quirks_section_title">车辆特性</string>
     <string name="quirks_subtitle">这，就是特性列表。</string>
     <string name="quirks_hint">覆盖 vehicles.json 中一辆车的特性：最后连接的车机。自动会保留内置车辆修复和您的 vehicles.json 为该车设定的内容。其他车辆不受影响。</string>
@@ -621,6 +617,8 @@
     <string name="quirks_wireless_subtitle">自动：除非内置车辆修复或您的 vehicles.json 表明此车机不支持，否则进行无线连接。允许：即便如此也进行无线连接。禁止：永不与此车辆建立无线连接；其他车辆及无线连接开关不受影响。</string>
     <string name="quirks_wireless_allow">允许</string>
     <string name="quirks_wireless_block">禁止</string>
+    <string name="quirks_changing_wifi_title">每次都是新的 Wi-Fi 名称</string>
+    <string name="quirks_changing_wifi_subtitle">适用于每次连接时 Wi-Fi 都换新名称的后装屏幕（carplay_wifi_…）。开启：等手机看到该网络后再请求 Android 连接，并在屏幕保持蓝牙连接期间持续重试约三分钟。关闭：与其他车辆相同。</string>
     <string name="quirks_force_electric_title">强制电动</string>
     <string name="quirks_force_electric_subtitle">开：即使车辆未报告燃料类型或报告为未知类型，也告知应用该车为电动车。关：使用车辆报告的内容。</string>
     <string name="quirks_exit_to_car_title">退出到车机条目</string>
@@ -711,9 +709,7 @@
     <string name="carapp_error_stopped">%1$s 已停止</string>
     <string name="carapp_error_google_only">%1$s 只接受 Google 的 Android Auto。需要允许 CAR OS（参见手机上的应用列表）。</string>
     <string name="carapp_error_cant_start">%1$s 无法启动：%2$s</string>
-
     <string name="dash_card_home">家庭</string>
-
     <!-- home: smart-home actions and tiles (phone page, car card and app) -->
     <string name="home_app_label">家庭</string>
     <string name="home_page_title">家庭操作</string>
@@ -854,7 +850,6 @@
     <string name="aa_confirm_title">停用 Android Auto？</string>
     <string name="aa_confirm_text">CAR OS 会通过 Shizuku（pm disable-user）为此用户停用 Google 的 Android Auto。该应用将停止运行，从应用列表中消失，车辆连接时也不再响应，这样车辆会始终交给 CAR OS。\n\n不会卸载任何内容，其数据会被保留。需要 Google 的 Android Auto 的车辆、应用或功能将无法使用，直到你在此用按钮重新启用它。</string>
     <string name="aa_confirm_action">停用</string>
-
     <string name="setup_section_companion">一键无线连接</string>
     <string name="setup_companion_hint">关联一辆你已经无线连接过的车辆：此后当该车辆的蓝牙连接时，Android 会启动 CAR OS，即使手机放在口袋里也一样。Android 会针对每辆车请求一次确认。</string>
     <string name="setup_companion_empty">先无线连接一次车辆，然后回到此处将其关联。</string>
@@ -862,10 +857,8 @@
     <string name="setup_action_associate">关联</string>
     <string name="setup_toggle_companion_shizuku_title">通过 Shizuku 批准车辆的 Wi-Fi</string>
     <string name="setup_toggle_companion_shizuku_subtitle">对于已关联的车辆，Shizuku 会代为回答 Android 的“连接到设备”询问，因此不会再次询问。车辆的网络始终只属于 CAR OS，绝不会成为手机的互联网连接。需要 Shizuku 正在运行并允许 CAR OS。</string>
-
     <string name="setup_toggle_auto_pair_title">自动配对车辆的蓝牙</string>
     <string name="setup_toggle_auto_pair_subtitle">用于通话：当手机尚未配对的车辆通过 Android Auto 请求配对时，若配对码与车辆发送的一致，CAR OS 会通过 Shizuku 与该车辆配对，而不弹出 Android 的配对对话框。绝不会用于其他任何设备。需要 Shizuku 正在运行并允许 CAR OS。</string>
-
     <string name="calibration_title">触摸屏校准</string>
     <string name="calibration_intro">如果在车机屏幕上的触摸落在错误的位置，请测量这辆车的触摸屏：先在手机上设置可见区域，再触摸车机屏幕上的 4 个目标。请在停车时操作。</string>
     <string name="calibration_not_connected">连接到车辆后才能校准其触摸屏。</string>
@@ -899,6 +892,12 @@
     <string name="calibration_car_target">触摸目标 %1$d 的中心</string>
     <string name="calibration_car_target_retry">再次触摸目标 %1$d</string>
     <string name="calibration_car_verify">触摸绿色目标以保留此校准（%1$d 秒）</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="car_split_pick_app">选择第二个应用</string>
+    <string name="car_split_swap">交换左右窗口</string>
+    <string name="app_label_android_auto_format">%1$s (AA)</string>
+    <string name="app_badge_android_auto">Android Auto 界面</string>
+    <string name="notif_assistant_no_car_screen">%1$s 没有车机界面：已在手机上打开</string>
     <string name="standalone_need_privilege_car">请在手机 AAMaKer 中授予 Shizuku、Root 或连接本地无线 ADB，以在车机屏幕上打开此手机应用。</string>
     <string name="standalone_show_all_title">自动显示手机上的全部应用</string>
     <string name="standalone_show_all_subtitle">自动将手机已安装的所有应用列出到车机启动器，无需逐个手动勾选。</string>

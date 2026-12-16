@@ -16,13 +16,21 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +41,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -46,6 +57,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Popup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -183,11 +195,13 @@ internal fun FloatingBubbleOverlay(
     packageName: String,
     visible: Boolean = true,
     onReopenAppFullScreen: () -> Unit,
+    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val latestOnReopen by rememberUpdatedState(onReopenAppFullScreen)
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
 
     var containerSize by remember { mutableStateOf(IntSize(1280, 720)) }
     val launcher = remember(packageName) {
@@ -213,6 +227,7 @@ internal fun FloatingBubbleOverlay(
     }
     var lastInteractionMs by remember(packageName) { mutableStateOf(SystemClock.uptimeMillis()) }
     var isIdleTranslucent by remember(packageName) { mutableStateOf(false) }
+    var showControls by remember(packageName) { mutableStateOf(false) }
 
     val glBridge = remember(packageName) {
         val mainHandler = Handler(Looper.getMainLooper())
@@ -245,6 +260,14 @@ internal fun FloatingBubbleOverlay(
         isIdleTranslucent = false
         delay(6_000L)
         isIdleTranslucent = true
+    }
+
+    // Auto-hide PiP-style controls after 3.5s of inactivity (Project Rule #2)
+    LaunchedEffect(showControls, lastInteractionMs) {
+        if (showControls) {
+            delay(3_500L)
+            showControls = false
+        }
     }
 
     // Pre-connect the privileged helper (`AppLauncher`) in the background as soon as this composable
@@ -426,14 +449,18 @@ internal fun FloatingBubbleOverlay(
         if (onVirtualDisplay) {
             AndroidView(
                 modifier = Modifier
-                    .offset { IntOffset(vdPosX.roundToInt(), vdPosY.roundToInt()) }
+                    .graphicsLayer {
+                        translationX = vdPosX
+                        translationY = vdPosY
+                    }
                     .size(vdWidthDp, vdHeightDp)
-                    .alpha(if (isIdleTranslucent) 0.88f else 1f),
+                    .alpha(if (isIdleTranslucent && !showControls) 0.88f else 1f),
                 factory = { ctx ->
                     SurfaceView(ctx).apply {
                         setZOrderOnTop(true)
                         holder.setFormat(PixelFormat.TRANSLUCENT)
                         holder.setFixedSize(vdCompactW, vdCompactH)
+                        tag = vdCompactW to vdCompactH
                         holder.addCallback(object : SurfaceHolder.Callback {
                             override fun surfaceCreated(holder: SurfaceHolder) {
                                 val frame = holder.surfaceFrame
@@ -455,19 +482,26 @@ internal fun FloatingBubbleOverlay(
                 },
                 update = { sv ->
                     if (sv.visibility != View.VISIBLE) sv.visibility = View.VISIBLE
-                    sv.holder.setFixedSize(vdCompactW, vdCompactH)
+                    val targetSize = vdCompactW to vdCompactH
+                    if (sv.tag != targetSize) {
+                        sv.tag = targetSize
+                        sv.holder.setFixedSize(vdCompactW, vdCompactH)
+                    }
                 },
             )
         }
 
         if (onVirtualDisplay && bubbleDispW > 0 && bubbleDispH > 0) {
             // Selective Hit-Box ONLY over the compact widget:
-            // - Drag smoothly repositions the compact floating bubble anywhere on the car screen (e.g. any corner/edge)
-            // - Short tap forwards mapped touch into the underlying PiP/bubble window
-            // - Long-press (> 500ms) reopens the full-screen app
+            // - Drag smoothly repositions the compact floating bubble anywhere on the car screen
+            // - Short tap toggles minimalist PiP-style controls (Expand to main app / Close)
+            // - Long-press (> 480ms) reopens the main app immediately
             Box(
-                Modifier
-                    .offset { IntOffset(vdPosX.roundToInt(), vdPosY.roundToInt()) }
+                modifier = Modifier
+                    .graphicsLayer {
+                        translationX = vdPosX
+                        translationY = vdPosY
+                    }
                     .size(vdWidthDp, vdHeightDp)
                     .pointerInput(packageName, vdCompactW, vdCompactH) {
                         val slop = viewConfiguration.touchSlop
@@ -475,22 +509,24 @@ internal fun FloatingBubbleOverlay(
                             val down = awaitFirstDown(requireUnconsumed = false)
                             lastInteractionMs = SystemClock.uptimeMillis()
                             val downT = SystemClock.uptimeMillis()
-                            val startX = if (carBubbleX < 0f) edgeMarginPx.toFloat() else carBubbleX
-                            val startY = if (carBubbleY < 0f) edgeMarginPx.toFloat() else carBubbleY
-                            var curX = startX
-                            var curY = startY
+                            var curX = if (carBubbleX < 0f) edgeMarginPx.toFloat() else carBubbleX
+                            var curY = if (carBubbleY < 0f) edgeMarginPx.toFloat() else carBubbleY
+                            var prevContainerX = curX + down.position.x
+                            var prevContainerY = curY + down.position.y
                             var totalDragX = 0f
                             var totalDragY = 0f
                             var dragged = false
-                            var prevPos = down.position
                             down.consume()
 
                             while (true) {
                                 val ev = awaitPointerEvent()
                                 val ch = ev.changes.firstOrNull { it.id == down.id } ?: ev.changes.firstOrNull() ?: break
-                                val dx = ch.position.x - prevPos.x
-                                val dy = ch.position.y - prevPos.y
-                                prevPos = ch.position
+                                val containerX = curX + ch.position.x
+                                val containerY = curY + ch.position.y
+                                val dx = containerX - prevContainerX
+                                val dy = containerY - prevContainerY
+                                prevContainerX = containerX
+                                prevContainerY = containerY
                                 totalDragX += dx
                                 totalDragY += dy
                                 if (!dragged && hypot(totalDragX, totalDragY) > slop) {
@@ -509,25 +545,45 @@ internal fun FloatingBubbleOverlay(
                                         runtime.settings.floatingBubbleOffsetX = curX
                                         runtime.settings.floatingBubbleOffsetY = curY
                                     } else if ((upT - downT) >= 480L) {
+                                        showControls = false
                                         latestOnReopen()
+                                    } else if (showControls) {
+                                        showControls = false
+                                        if (down.position.x < vdCompactW / 2f) {
+                                            latestOnReopen()
+                                        } else {
+                                            latestOnDismiss()
+                                        }
                                     } else {
-                                        // Map short tap into the source PiP / overlay window coordinates on an IO thread
-                                        // so Binder IPC never stalls the car UI thread!
-                                        val srcX = bubbleFrame.left + (down.position.x / vdCompactW.coerceAtLeast(1)) * bubbleFrame.width()
-                                        val srcY = bubbleFrame.top + (down.position.y / vdCompactH.coerceAtLeast(1)) * bubbleFrame.height()
-                                        Thread {
-                                            val t0 = SystemClock.uptimeMillis()
-                                            launcher.touch(t0, t0, MotionEvent.ACTION_DOWN, srcX, srcY, 0)
-                                            runCatching { Thread.sleep(28L) }
-                                            launcher.touch(t0, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, srcX, srcY, 0)
-                                        }.apply { isDaemon = true }.start()
+                                        showControls = true
                                     }
                                     break
                                 }
                             }
                         }
                     },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                if (showControls) {
+                    Popup(
+                        alignment = Alignment.TopStart,
+                        onDismissRequest = { showControls = false },
+                    ) {
+                        Box(modifier = Modifier.size(vdWidthDp, vdHeightDp)) {
+                            FloatingPipControls(
+                                onExpand = {
+                                    showControls = false
+                                    latestOnReopen()
+                                },
+                                onClose = {
+                                    showControls = false
+                                    latestOnDismiss()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         } else if (visible && bubbleFound && bubbleDisplayId == Display.DEFAULT_DISPLAY) {
             // Path B (Universal Non-Root / No-LSPosed fallback):
             // App's floating service posted its bubble onto Display 0 -> render the cropped speed bubble
@@ -555,37 +611,39 @@ internal fun FloatingBubbleOverlay(
                 val wDp = with(density) { bubbleW.toDp() }
                 val hDp = with(density) { bubbleH.toDp() }
 
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = packageName,
-                    contentScale = ContentScale.FillBounds,
+                Box(
                     modifier = Modifier
-                        .offset { IntOffset(resolvedX.roundToInt(), resolvedY.roundToInt()) }
+                        .graphicsLayer {
+                            translationX = resolvedX
+                            translationY = resolvedY
+                        }
                         .size(wDp, hDp)
                         .clip(RoundedCornerShape(percent = 28))
-                        .alpha(if (isIdleTranslucent) 0.86f else 1f)
+                        .alpha(if (isIdleTranslucent && !showControls) 0.86f else 1f)
                         .pointerInput(packageName, bubbleW, bubbleH) {
                             val slop = viewConfiguration.touchSlop
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 lastInteractionMs = SystemClock.uptimeMillis()
                                 val downT = SystemClock.uptimeMillis()
-                                val startX = if (carBubbleX < 0f) edgeMarginPx.toFloat() else carBubbleX
-                                val startY = if (carBubbleY < 0f) edgeMarginPx.toFloat() else carBubbleY
-                                var curX = startX
-                                var curY = startY
+                                var curX = if (carBubbleX < 0f) edgeMarginPx.toFloat() else carBubbleX
+                                var curY = if (carBubbleY < 0f) edgeMarginPx.toFloat() else carBubbleY
+                                var prevContainerX = curX + down.position.x
+                                var prevContainerY = curY + down.position.y
                                 var totalDragX = 0f
                                 var totalDragY = 0f
                                 var dragged = false
-                                var prevPos = down.position
                                 down.consume()
 
                                 while (true) {
                                     val ev = awaitPointerEvent()
                                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: ev.changes.firstOrNull() ?: break
-                                    val dx = ch.position.x - prevPos.x
-                                    val dy = ch.position.y - prevPos.y
-                                    prevPos = ch.position
+                                    val containerX = curX + ch.position.x
+                                    val containerY = curY + ch.position.y
+                                    val dx = containerX - prevContainerX
+                                    val dy = containerY - prevContainerY
+                                    prevContainerX = containerX
+                                    prevContainerY = containerY
                                     totalDragX += dx
                                     totalDragY += dy
                                     if (!dragged && hypot(totalDragX, totalDragY) > slop) {
@@ -604,25 +662,82 @@ internal fun FloatingBubbleOverlay(
                                             runtime.settings.floatingBubbleOffsetX = curX
                                             runtime.settings.floatingBubbleOffsetY = curY
                                         } else if ((upT - downT) >= 500L) {
-                                            // Long-press reopens the app full screen
+                                            showControls = false
                                             latestOnReopen()
                                         } else {
-                                            // Short tap forwards tap to the actual bubble on Display 0, or reopens if tapped center
-                                            val tapPhoneX = bubbleFrame.left + (down.position.x / bubbleW.coerceAtLeast(1)) * bubbleFrame.width()
-                                            val tapPhoneY = bubbleFrame.top + (down.position.y / bubbleH.coerceAtLeast(1)) * bubbleFrame.height()
-                                            Thread {
-                                                val t0 = SystemClock.uptimeMillis()
-                                                launcher.touchOnDisplay(Display.DEFAULT_DISPLAY, t0, t0, MotionEvent.ACTION_DOWN, tapPhoneX, tapPhoneY)
-                                                runCatching { Thread.sleep(40L) }
-                                                val t1 = SystemClock.uptimeMillis()
-                                                launcher.touchOnDisplay(Display.DEFAULT_DISPLAY, t0, t1, MotionEvent.ACTION_UP, tapPhoneX, tapPhoneY)
-                                            }.apply { isDaemon = true }.start()
+                                            showControls = !showControls
                                         }
                                         break
                                     }
                                 }
                             }
                         },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = packageName,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (showControls) {
+                        FloatingPipControls(
+                            onExpand = {
+                                showControls = false
+                                latestOnReopen()
+                            },
+                            onClose = {
+                                showControls = false
+                                latestOnDismiss()
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingPipControls(
+    onExpand: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(percent = 24)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onExpand,
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color.White.copy(alpha = 0.2f), CircleShape),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.OpenInFull,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color.White.copy(alpha = 0.2f), CircleShape),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }

@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import net.prototux.aare.ui.car.rotaryArea
 import net.prototux.aare.R
 import net.prototux.aare.ui.theme.LocalCarDimens
 import net.prototux.aare.ui.car.carClickable
@@ -114,7 +115,8 @@ internal fun CarKeyboard(mode: KeyboardMode, sink: KeyboardSink, submitIcon: Ima
     val fnIconSize = if (compact) 20.dp else 30.dp
     val scheme = MaterialTheme.colorScheme
     Column(
-        modifier.fillMaxWidth().background(scheme.surfaceContainerLow).padding(pad),
+        // A grid: tilts move key to key, see rotaryArea.
+        modifier.rotaryArea(tiltWithin = true).fillMaxWidth().background(scheme.surfaceContainerLow).padding(pad),
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         rows.forEach { row ->

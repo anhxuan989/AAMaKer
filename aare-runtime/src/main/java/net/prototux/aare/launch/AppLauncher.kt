@@ -1,19 +1,18 @@
 package net.prototux.aare.launch
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.ServiceConnection
 import android.os.IBinder
 import android.util.Log
 import android.view.Surface
-import net.prototux.aare.BuildConfig
-import net.prototux.aare.Settings
-import net.prototux.aare.audio.CaptureMethods
+import java.security.MessageDigest
+import net.prototux.aare.privileged.HelperBinding
+import net.prototux.aare.privileged.HelperTransport
+import net.prototux.aare.privileged.Privileged
+import net.prototux.aare.privileged.RootHelper
+import net.prototux.aare.privileged.ShizukuHelper
 import net.prototux.aare.root.Root
-import net.prototux.aare.root.RootHandover
 import rikka.shizuku.Shizuku
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import net.prototux.aare.root.RootHandover
 
 /**
  * App-side connector to the privileged [LaunchHostService]:
@@ -21,93 +20,128 @@ import java.util.concurrent.TimeUnit
  * 2. External AAMaKer Privileged Bridge (LSPosed Direct Mode or Built-in Local Wireless ADB)
  * 3. Root (`LaunchMain` `app_process` helper via `su`)
  *
- * [connect] blocks and must run off the main thread.
+ * One helper per [key]: Shizuku tells user services apart by their tag only, so two launchers with
+ * the same key would share one helper, its display, and its end when one releases it. Hence a key
+ * per launched app ([appKey]) and per media app's video ([videoKey]), as two of their screens are
+ * live at once when the car goes from one to the other; [KEY_ASSISTANT] for the assistant bar,
+ * which can open over a launched app, and [KEY_COMMAND] for the one-off fixed commands ([command]).
+ * Root starts a process per launcher whatever the key.
+ *
+ * [onDeath] is called (on a binder thread) when the helper dies while connected, not after
+ * [release]: the display is gone and every call fails. [connect] again starts a new one.
+ *
+ * [connect] blocks and must run off the main thread. A launched app's screen reaches its launcher
+ * through a [LaunchSession], which makes every call on a worker.
  */
-class AppLauncher(private val context: Context, private val key: String = "launch") {
-    @Volatile private var host: ILaunchHost? = null
-
-    // --- Shizuku path ---
-    // One helper per [key]: Shizuku tells user services apart by their tag only, so two launchers
-    // with distinct keys can run side-by-side in split screen without sharing or killing one display.
-    private val args by lazy {
-        Shizuku.UserServiceArgs(ComponentName(context.packageName, LaunchHostService::class.java.name))
-            .daemon(false).tag(key).processNameSuffix(helperName(key)).debuggable(BuildConfig.DEBUG).version(BuildConfig.VERSION_CODE)
-    }
-    private var bound = CountDownLatch(1)
-    private var didBind = false
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            host = binder?.takeIf { it.pingBinder() }?.let(ILaunchHost.Stub::asInterface)
-            bound.countDown()
-        }
-        override fun onServiceDisconnected(name: ComponentName?) { host = null }
-    }
-
-    // --- External bridge path (Direct Mode / Local Wireless ADB) ---
-    private var bridgeHandle: StandalonePrivilegeBridge.ConnectedHost? = null
-
-    // --- Root path ---
-    private var rootHelper: RootHandover.Helper? = null
+class AppLauncher(private val context: Context, private val key: String = "launch", private val onDeath: () -> Unit = {}) : LaunchHelper {
+    private val lock = Any()
+    /** The current binding; a new one for each connect after a release or a death. */
+    @Volatile private var binding: HelperBinding<ILaunchHost>? = null
+    /** [abandonConnect] was called: [connect] binds nothing more. Guarded by [lock]. */
+    private var abandoned = false
+    private val host: ILaunchHost? get() = binding?.current
 
     /**
      * Connects via Shizuku, AAMaKer's privileged bridge (Direct Mode / Local Wireless ADB), or Root.
-     * Blocks up to a few seconds; false if none of them succeeded.
+     * Blocks up to a few seconds; false if none works. Already connected: true at once.
      */
-    fun connect(): Boolean {
-        host?.takeIf { runCatching { it.asBinder().pingBinder() }.getOrDefault(false) }?.let { return true }
+    override fun connect(): Boolean {
+        val b = synchronized(lock) {
+            if (abandoned) return false
+            binding?.takeIf { it.currentState.let { s -> s == HelperBinding.State.BINDING || s == HelperBinding.State.BOUND } }
+                ?: run {
+                    // Released, dead or never made: a new helper (the old one is let go first, as it shares the tag).
+                    binding?.release()
+                    newBinding().also { binding = it }
+                }
+        }
+        val h = b.connect(8_000)
+        b.bindError?.let { Log.w(TAG, "Helper bind failed", it) }
+        return h != null
+    }
 
-        // 1. Shizuku (works on all supported API levels, not only Android 12+)
-        if (CaptureMethods.shizukuReady() && connectShizuku()) return true
-
-        // If Shizuku is running on the phone right now, request permission proactively for the user
-        if (CaptureMethods.shizukuNeedsPermission()) {
+    private fun newBinding(): HelperBinding<ILaunchHost> {
+        val priv = Privileged.now(context)
+        if (priv.shizukuNeedsPermission) {
             runCatching { Shizuku.requestPermission(SHIZUKU_REQ_CODE) }
         }
-
-        // 2. AAMaKer Direct Mode (LSPosed system_server) or Built-in Local Wireless ADB
-        if (connectExternalBridge()) return true
-
-        // 3. Root (Magisk / KernelSU / APatch)
-        if (connectRoot()) return true
-
-        return false
+        val bridgeProvider = AareStandaloneBridgeRegistry.provider
+        val transport: HelperTransport<ILaunchHost> = when {
+            priv.shizukuReady -> {
+                val name = helperName(key)
+                ShizukuHelper(ShizukuHelper.args(context, LaunchHostService::class.java, name, tag = name), ILaunchHost.Stub::asInterface, remove = true)
+            }
+            bridgeProvider?.isAvailable(context) == true -> {
+                ExternalBridgeTransport(context, key)
+            }
+            else -> {
+                RootHelper(context, LaunchMain::class.java.name, LaunchMain.ACTION_HOST, listOf(context.packageName), ILaunchHost.Stub::asInterface)
+            }
+        }
+        return HelperBinding(transport) {
+            Log.w(TAG, "the $key helper died")
+            onDeath()
+        }
     }
 
-    private fun connectShizuku(): Boolean {
-        bound = CountDownLatch(1)
-        runCatching { Shizuku.bindUserService(args, connection); didBind = true }
-            .onFailure { Log.w(TAG, "Shizuku bind failed", it); return false }
-        return bound.await(8, TimeUnit.SECONDS) && host != null
+    private class ExternalBridgeTransport(
+        private val context: Context,
+        private val key: String,
+    ) : HelperTransport<ILaunchHost> {
+        @Volatile private var handle: StandalonePrivilegeBridge.ConnectedHost? = null
+
+        override fun bind(sink: HelperTransport.Sink<ILaunchHost>) {
+            val provider = AareStandaloneBridgeRegistry.provider
+                ?: throw IllegalStateException("No external privilege bridge")
+            val connected = provider.connect(context.applicationContext, key)
+                ?: throw IllegalStateException("External privilege bridge returned null")
+            handle = connected
+            sink.connected(connected.host)
+        }
+
+        override fun watch(service: ILaunchHost, onDeath: () -> Unit): (() -> Unit)? {
+            val binder = runCatching { service.asBinder() }.getOrNull() ?: return null
+            if (!binder.isBinderAlive) return null
+            val recipient = IBinder.DeathRecipient { onDeath() }
+            return if (runCatching { binder.linkToDeath(recipient, 0) }.isSuccess) {
+                { runCatching { binder.unlinkToDeath(recipient, 0) } }
+            } else {
+                {}
+            }
+        }
+
+        override fun unbind() {
+            val h = handle
+            handle = null
+            runCatching { h?.close() }
+        }
     }
 
-    private fun connectExternalBridge(): Boolean {
-        val provider = AareStandaloneBridgeRegistry.provider ?: return false
-        val connected = runCatching { provider.connect(context.applicationContext, key) }
-            .onFailure { Log.w(TAG, "External privileged bridge failed", it) }
-            .getOrNull() ?: return false
-        bridgeHandle = connected
-        host = connected.host
-        return true
-    }
-
-    private fun connectRoot(): Boolean {
-        val helper = RootHandover.start(context, LaunchMain::class.java.name, LaunchMain.ACTION_HOST, listOf(context.packageName)) ?: return false
-        rootHelper = helper
-        host = ILaunchHost.Stub.asInterface(helper.binder)
-        runCatching { Settings(context.applicationContext).rootAllowed = true }
-        return true
-    }
-
-    val connected: Boolean get() = host != null
+    override val connected: Boolean get() = host != null
 
     /** Turn the phone's location on or off through the helper; false if it can't. */
     fun setLocationEnabled(on: Boolean): Boolean =
         runCatching { host?.setLocationEnabled(on) ?: false }.onFailure { Log.w(TAG, "setLocationEnabled", it) }.getOrDefault(false)
 
-    /** Create the display into [surface] and launch [pkg] on it. Returns the display id, or -1. */
-    fun start(surface: Surface, width: Int, height: Int, dpi: Int, pkg: String, keepDisplayAwake: Boolean): Int =
-        runCatching { host?.start(surface, width, height, dpi, pkg, keepDisplayAwake) ?: -1 }
-            .onFailure { Log.w(TAG, "start", it) }.getOrDefault(-1)
+    /** Start AARE's location bridge through the helper ([ILaunchHost.startLocationBridge]); false if it can't. */
+    fun startLocationBridge(): Boolean =
+        runCatching { host?.startLocationBridge() ?: false }.onFailure { Log.w(TAG, "startLocationBridge", it) }.getOrDefault(false)
+
+    /** Open [pkg]'s voice session on the phone through the helper ([ILaunchHost.showVoiceSession]); false if it can't. */
+    fun showVoiceSession(pkg: String): Boolean =
+        runCatching { host?.showVoiceSession(pkg) ?: false }.onFailure { Log.w(TAG, "showVoiceSession", it) }.getOrDefault(false)
+
+    /** Hide [pkg]'s voice session on the phone through the helper ([ILaunchHost.hideVoiceSession]); false if it can't. */
+    fun hideVoiceSession(pkg: String): Boolean =
+        runCatching { host?.hideVoiceSession(pkg) ?: false }.onFailure { Log.w(TAG, "hideVoiceSession", it) }.getOrDefault(false)
+
+    /**
+     * Create the display into [surface] and launch [pkg] on it. Returns the display id, or a
+     * [LaunchCode]: no display too when the helper is gone or the call fails.
+     */
+    override fun start(surface: Surface, width: Int, height: Int, dpi: Int, pkg: String, keepDisplayAwake: Boolean): Int =
+        runCatching { host?.start(surface, width, height, dpi, pkg, keepDisplayAwake) ?: LaunchCode.NO_DISPLAY }
+            .onFailure { Log.w(TAG, "start", it) }.getOrDefault(LaunchCode.NO_DISPLAY)
 
     /** Create the display into [surface] and launch [pkg] in dedicated Car Driving Navigation HUD mode. */
     fun startDrivingNav(surface: Surface, width: Int, height: Int, dpi: Int, pkg: String, keepDisplayAwake: Boolean): Int =
@@ -125,21 +159,21 @@ class AppLauncher(private val context: Context, private val key: String = "launc
             .onFailure { Log.w(TAG, "isNavigationActive", it) }.getOrDefault(false)
 
     /** Like [start], but opens [pkg]'s voice UI (see [ILaunchHost.startAssistant]). */
-    fun startAssistant(surface: Surface, width: Int, height: Int, dpi: Int, pkg: String): Int =
-        runCatching { host?.startAssistant(surface, width, height, dpi, pkg) ?: -1 }
-            .onFailure { Log.w(TAG, "startAssistant", it) }.getOrDefault(-1)
+    override fun startAssistant(surface: Surface, width: Int, height: Int, dpi: Int, pkg: String): Int =
+        runCatching { host?.startAssistant(surface, width, height, dpi, pkg) ?: LaunchCode.NO_DISPLAY }
+            .onFailure { Log.w(TAG, "startAssistant", it) }.getOrDefault(LaunchCode.NO_DISPLAY)
 
     /** Keyboard on the car screen (parked) or on the phone (driving): see [ILaunchHost.keyboardInCar]. */
-    fun keyboardInCar(inCar: Boolean) { runCatching { host?.keyboardInCar(inCar) } }
+    override fun keyboardInCar(inCar: Boolean) { runCatching { host?.keyboardInCar(inCar) } }
 
-    fun resize(surface: Surface, width: Int, height: Int, dpi: Int) { runCatching { host?.resize(surface, width, height, dpi) } }
-    fun touch(downTime: Long, eventTime: Long, action: Int, x: Float, y: Float, pointerId: Int) {
+    override fun resize(surface: Surface, width: Int, height: Int, dpi: Int) { runCatching { host?.resize(surface, width, height, dpi) } }
+    override fun touch(downTime: Long, eventTime: Long, action: Int, x: Float, y: Float, pointerId: Int) {
         runCatching { host?.touch(downTime, eventTime, action, x, y, pointerId) }
     }
     fun touchMulti(downTime: Long, eventTime: Long, action: Int, pointerIds: IntArray, xs: FloatArray, ys: FloatArray) {
         runCatching { host?.touchMulti(downTime, eventTime, action, pointerIds, xs, ys) }
     }
-    fun key(eventTime: Long, action: Int, keyCode: Int) { runCatching { host?.key(eventTime, action, keyCode) } }
+    override fun key(eventTime: Long, action: Int, keyCode: Int) { runCatching { host?.key(eventTime, action, keyCode) } }
     fun hasVisibleTask(): Boolean = runCatching { host?.hasVisibleTask() ?: false }.getOrDefault(true)
 
     /** Stops active media sessions and force-stops lingering audio packages in [packages]. */
@@ -177,39 +211,112 @@ class AppLauncher(private val context: Context, private val key: String = "launc
     }
 
     /** Open [uri] in [pkg] on the launched app's display (see [ILaunchHost.view]). False if it couldn't. */
-    fun view(uri: String, pkg: String): Boolean =
+    override fun view(uri: String, pkg: String): Boolean =
         runCatching { host?.view(uri, pkg) == true }.onFailure { Log.w(TAG, "view", it) }.getOrDefault(false)
 
+    /**
+     * Lets go of a helper that is not bound yet, so a [connect] waiting for it returns false now,
+     * and those that follow at once. A bound helper is left for [stop] and [unbind]. Any thread.
+     */
+    override fun abandonConnect() {
+        synchronized(lock) {
+            abandoned = true
+            binding?.takeIf { it.currentState != HelperBinding.State.BOUND }?.also { binding = null }
+        }?.release()
+    }
+
+    /**
+     * Stops the display and lets the helper go; a late answer is then ignored. Idempotent, any thread.
+     *
+     * For a caller that waits for it (the fixed commands, the location switch). It takes the
+     * binding before it stops, so nothing else reaches the helper meanwhile; [stop] then [unbind]
+     * are the same two calls for a [LaunchSession], which keeps the others away by its queue and
+     * must still have the helper to give up on a stop that hangs.
+     */
     fun release() {
-        runCatching { host?.stop() }
-        if (didBind) runCatching { Shizuku.unbindUserService(args, connection, true) }
-        didBind = false
-        bridgeHandle?.close()
-        bridgeHandle = null
-        rootHelper?.stop()
-        rootHelper = null
-        host = null
+        val b = synchronized(lock) { binding.also { binding = null } } ?: return
+        b.current?.let { h -> runCatching { h.stop() } }
+        b.release()
+    }
+
+    /** [release]'s first half alone, for a caller that bounds its wait ([LaunchSession]): a helper that hangs keeps this waiting. */
+    override fun stop() { runCatching { host?.stop() } }
+
+    /** [release]'s second half alone: lets the helper go, its display stopped or not. Idempotent, any thread. */
+    override fun unbind() {
+        synchronized(lock) { binding.also { binding = null } }?.release()
     }
 
     companion object {
         private const val TAG = "AareAppLauncher"
         private const val SHIZUKU_REQ_CODE = 4299
-        /**
-         * A process name suffix for the helper of [key]: letters, digits and underscores only,
-         * bounded to <= 32 chars with a deterministic hash suffix so two long package names
-         * (e.g. `com.google.android.apps.maps` + `com.google.android.youtube`) never collide.
-         */
-        internal fun helperName(key: String): String {
-            val sanitized = key.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")
-            if (sanitized.length <= 24) return sanitized
-            val hash = Integer.toUnsignedString(key.hashCode(), 16).padStart(8, '0')
-            return "${sanitized.takeLast(20)}_$hash"
-        }
+        /** The assistant bar's: it opens over a launched app, whose display a shared helper would close. */
+        const val KEY_ASSISTANT = "assistant"
+        /** The phone location switch's. */
+        const val KEY_LOCATION = "location"
+        /** The one-off fixed commands' ([command]): never a helper that hosts a display. */
+        const val KEY_COMMAND = "command"
+
         /** Whether a privileged backend (Shizuku, Direct Mode, Local ADB, or Root) is available to run the launcher. */
-        fun available(context: Context): Boolean =
-            CaptureMethods.shizukuReady() ||
-                Root.allowed(context) ||
+        fun available(context: Context): Boolean {
+            val priv = Privileged.now(context)
+            return priv.shizukuReady ||
+                priv.rootUsable ||
                 Root.found() ||
                 (AareStandaloneBridgeRegistry.provider?.isAvailable(context) == true)
+        }
+
+        /** The key of the launched app [pkg]'s helper. */
+        fun appKey(pkg: String) = "launch:$pkg"
+        /** The key of the helper that shows the media app [pkg]'s video: not its launched screen's, which can be open beside it. */
+        fun videoKey(pkg: String) = "video:$pkg"
+
+        /** One fixed command at a time: two would share the [KEY_COMMAND] helper, and the first release would end it. */
+        private val commandLock = Any()
+
+        /**
+         * Runs [call] on a helper of its own ([KEY_COMMAND]): binds, calls, releases. False if no
+         * helper could be bound. Blocks up to the bind's wait plus the command's; off the main thread.
+         */
+        fun command(context: Context, call: (AppLauncher) -> Boolean): Boolean = synchronized(commandLock) {
+            val launcher = AppLauncher(context, KEY_COMMAND)
+            try {
+                launcher.connect() && call(launcher)
+            } finally {
+                launcher.release()
+            }
+        }
+
+        /** Starts the location bridge (LocationBridgeService) through [command]. */
+        fun startLocationBridge(context: Context): Boolean = command(context) { it.startLocationBridge() }
+
+        /** Opens [pkg]'s voice session on the phone through [command]: works with AARE in the background. */
+        fun showVoiceSession(context: Context, pkg: String): Boolean = command(context) { it.showVoiceSession(pkg) }
+
+        /** Hides [pkg]'s voice session (when it is the active voice service's) through [command]. */
+        fun hideVoiceSession(context: Context, pkg: String): Boolean = command(context) { it.hideVoiceSession(pkg) }
+
+        /** The longest part of a key kept readable in [helperName]; the hash tells longer ones apart. */
+        internal const val NAME_LENGTH = 64
+        /** The underscore and the hex digits [helperName] adds after a key that is not plain. */
+        internal const val HASH_LENGTH = 9
+
+        /**
+         * The name of [key]'s helper, as its Shizuku tag and its process name's suffix: letters,
+         * digits and underscores only.
+         */
+        internal fun helperName(key: String): String {
+            require(key.isNotEmpty()) { "a helper needs a key" }
+            val plain = key.map { if (it.isPlain()) it else '_' }.joinToString("")
+            if (plain == key && key.length <= NAME_LENGTH) return key
+            return plain.take(NAME_LENGTH) + "_" + shortHash(key)
+        }
+
+        // ASCII only: a process name takes no other letters.
+        private fun Char.isPlain() = this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9' || this == '_'
+
+        /** The same at each run, so an app keeps its helper's name. */
+        private fun shortHash(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).take(4).joinToString("") { "%02x".format(it) }
     }
 }

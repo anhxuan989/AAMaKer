@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Îți permite să folosești ecranul telefonului din mașină: CAR OS reproduce pe telefon apăsările făcute pe ecranul mașinii și verifică ce aplicație este activă, astfel încât ecranul telefonului rămâne întrerupt în timpul condusului, cu excepția cazului în care afișează o aplicație de navigație. CAR OS nu citește altceva.</string>
     <string name="mirror_locked_placeholder">Ecranul telefonului este întrerupt cât timp telefonul este blocat. Deblochează telefonul pentru a-l afișa.</string>
     <string name="mirror_driving_no_accessibility">Ecranul telefonului este întrerupt în timpul condusului. Pentru a afișa aplicațiile de navigație în timpul condusului, activează CAR OS în setările de accesibilitate ale telefonului: astfel CAR OS știe ce aplicație este deschisă.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">Ecranul telefonului are nevoie de permisiunea de captură a ecranului din Android. Pe telefon, deschide setările Audio mașină ale CAR OS, apasă pe Permisiunea de captură a ecranului și alege Ecran întreg.</string>
     <string name="mirror_capture_failed">Android a refuzat să partajeze ecranul telefonului. Pe telefon, apasă din nou pe Permisiunea de captură a ecranului în setările Audio mașină ale CAR OS și alege Ecran întreg.</string>
     <string name="mirror_need_accessibility">Pentru a folosi telefonul din mașină, activează CAR OS în setările de accesibilitate ale telefonului.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Înapoi</string>
     <string name="common_up">Sus</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Niciun element</string>
     <string name="common_unsupported_screen">Acest ecran nu este încă acceptat</string>
     <string name="common_loading">Se încarcă</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Ecran mașină</string>
     <string name="setup_page_car_screen_subtitle">Culori, poziția barei, ecranul telefonului</string>
@@ -185,6 +183,28 @@
     <string name="setup_car_action_open_media">Deschide aplicația media</string>
     <string name="setup_car_action_open_phone">Deschide aplicația Telefon</string>
     <string name="setup_car_action_nothing">Nimic</string>
+    <string name="setup_car_key_up">Sus</string>
+    <string name="setup_car_key_down">Jos</string>
+    <string name="setup_car_key_left">Stânga</string>
+    <string name="setup_car_key_right">Dreapta</string>
+    <string name="setup_car_key_select">Selectare (apăsarea butonului rotativ)</string>
+    <string name="setup_car_key_back">Înapoi</string>
+    <string name="setup_car_key_home">Acasă</string>
+    <string name="setup_car_key_menu">Meniu</string>
+    <string name="setup_car_key_search">Căutare / voce</string>
+    <string name="setup_car_key_call">Apel</string>
+    <string name="setup_car_key_end_call">Închide apelul</string>
+    <string name="setup_car_key_play_pause">Redare/pauză</string>
+    <string name="setup_car_key_next">Următorul</string>
+    <string name="setup_car_key_previous">Anteriorul</string>
+    <string name="setup_car_key_volume_up">Volum +</string>
+    <string name="setup_car_key_volume_down">Volum −</string>
+    <string name="setup_car_key_mute">Fără sunet</string>
+    <string name="setup_car_key_media">Media</string>
+    <string name="setup_car_key_navigation">Navigație</string>
+    <string name="setup_car_key_radio">Radio</string>
+    <string name="setup_car_key_tel">Telefon</string>
+    <string name="setup_car_key_button">Butonul %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Nu este afiliat cu Google. Android Auto este o marcă înregistrată a Google LLC.</string>
     <string name="setup_choice_style">Stil</string>
     <string name="setup_choice_theme">Temă</string>
@@ -209,7 +229,6 @@
     <string name="setup_switch_passenger">Mod pasager: fără restricții de condus (șoferul nu trebuie să folosească ecranul)</string>
     <string name="setup_switch_message_notifications">Notificări de mesaje</string>
     <string name="setup_switch_audio_next_connection">Audio telefon în mașină (la următoarea conectare)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Certificate telefon</string>
     <string name="cert_hint">Unitățile centrale verifică certificatul telefonului. Unitățile centrale open-source acceptă certificatul generat; mașinile care folosesc software-ul Google pentru unitatea centrală acceptă doar un certificat emis de Google, pe care CAR OS nu îl poate include. Poți importa unul pe care ai dreptul să-l folosești (certificat PEM + cheie PKCS#8, sau PKCS#12). Poți descărca și certificatul din cea mai recentă aplicație Android Auto (github.com/iscle/android-auto-certificates).</string>
@@ -229,7 +248,6 @@
     <string name="cert_p12_dialog_title">Parolă PKCS#12</string>
     <string name="cert_action_import_confirm">Importă</string>
     <string name="cert_imported_fallback">importat</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Server unitate centrală</string>
     <string name="huserver_toggle_subtitle">Ca modul dezvoltator al Android Auto, pentru unitatea centrală desktop, DHU, openauto, Headunit Revived. Accesibil doar prin adb: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -241,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">Oferă și "Ecranul telefonului" oricui se conectează aici. Riscant: va vedea ecranul telefonului și va putea apăsa pe el, deci lasă-l dezactivat dacă nu ai încredere în unitatea centrală.</string>
     <string name="huserver_toggle_localhost_title">Permite localhost (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Acceptă o conexiune de la o aplicație de tip Android Auto în browser pe acest telefon, pentru mașini fără Android Auto (de ex. Tesla). Orice aplicație de pe telefon s-ar putea conecta, deci lasă-l dezactivat dacă nu folosești una.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Mesaje</string>
     <string name="msg_page_subtitle">Bannere și citire cu voce tare</string>
@@ -261,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Răspuns automat</string>
     <string name="msg_toggle_autoreply_subtitle">Răspunde persoanelor care scriu, o dată per conversație per deplasare (nu și grupurilor)</string>
     <string name="msg_autoreply_field_label">Răspuns</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Audio mașină</string>
     <string name="audio_page_subtitle">Cum ajunge sunetul telefonului în mașină</string>
@@ -290,7 +306,6 @@
     <string name="audio_car_mic_ready">Pregătit: pornirea sau oprirea se aplică imediat, chiar și în timpul conexiunii.</string>
     <string name="audio_car_mic_needs_android10">Necesită Android 10 sau o versiune mai nouă.</string>
     <string name="audio_car_mic_needs_shizuku">Necesită Shizuku, pornit și permis pentru CAR OS (vezi metoda Shizuku de mai sus).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Ecran telefon</string>
     <string name="phone_toggle_enable_title">Ecranul telefonului în mașină</string>
@@ -299,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Activează CAR OS în Accesibilitate. Aplicațiile instalate manual pot avea nevoie întâi de "Permite setările restricționate" în informațiile aplicației CAR OS</string>
     <string name="phone_hint_touch_capture">Imaginea folosește permisiunea de captură a ecranului (pagina Audio mașină, alege Ecran întreg).</string>
     <string name="phone_app_row_subtitle">Ecranul propriu al telefonului, pentru aplicațiile pe care CAR OS nu le poate găzdui</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Asistent vocal</string>
     <string name="assistant_page_subtitle">Ce deschide butonul vocal</string>
@@ -311,7 +325,6 @@
     <string name="assistant_hint">Butonul vocal de pe volan și microfonul din bară deschid acest asistent. Asistenții cu o aplicație auto, precum Lapin, funcționează cel mai bine.</string>
     <string name="assistant_car_screen_toggle_title">Deschide pe ecranul mașinii asistenții fără aplicație pentru mașină</string>
     <string name="assistant_car_screen_toggle_subtitle">La parcare, afișează interfața vocală a asistentului pe ecranul mașinii în loc de telefon. În timpul condusului se deschide pe telefon, cu excepția cazului în care modul pasager este activ. Necesită root sau Shizuku.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Conexiune mașină</string>
     <string name="notif_action_stop">Stop</string>
@@ -366,7 +379,6 @@
     <string name="notif_navigation_no_app_text">Nicio aplicație de navigație în mașină</string>
     <string name="notif_assistant_title">Asistent</string>
     <string name="notif_assistant_choose_text">Alege un asistent vocal în setările CAR OS de pe telefon</string>
-    <string name="notif_assistant_no_car_screen">%1$s nu are ecran pentru mașină: s-a deschis pe telefon</string>
     <string name="notif_assistant_cant_open">%1$s nu poate fi deschis. Alege alt asistent în setările CAR OS</string>
     <string name="notif_parked_only_title">Indisponibil în timpul condusului</string>
     <string name="notif_parked_only_text">Parchează pentru a folosi această funcție</string>
@@ -375,11 +387,9 @@
     <string name="notif_clear_all">Șterge tot</string>
     <string name="notif_new_message_placeholder">Mesaj nou</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Aplicații</string>
     <string name="dash_menu_home">Acasă</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Nicio aplicație de navigație</string>
     <string name="nav_dashboard_where_to">Încotro?</string>
@@ -388,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s este o aplicație de telefon: harta ei se deschide pe tot ecranul.</string>
     <string name="nav_guidance_on_phone">%1$s, pe telefon</string>
     <string name="nav_next_step_then">Apoi</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Muzică</string>
     <string name="media_nothing_playing">Nimic în redare</string>
@@ -413,7 +422,6 @@
     <string name="media_action_pause">Pauză</string>
     <string name="media_action_play">Redă</string>
     <string name="media_queue_empty">Coada este goală</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Acordă CAR OS acces la notificări pe telefon pentru a vedea mesajele aici</string>
     <string name="msg_listener_not_ready">Nimic de văzut aici încă</string>
@@ -427,10 +435,8 @@
     <string name="msg_reply_hint">Mesaj către %1$s</string>
     <string name="msg_message_count_one">1 mesaj</string>
     <string name="msg_message_count_many">%1$d mesaje</string>
-
     <string name="assistant_mic_label">Asistent</string>
     <string name="assistant_listening">Ascultă…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Recente</string>
     <string name="phone_tab_contacts">Contacte</string>
@@ -458,14 +464,11 @@
     <string name="dash_event_navigate">Navighează</string>
     <string name="dash_latest_label">Cel mai recent</string>
     <string name="cluster_arrival_time">Sosire %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">Căutarea este disponibilă doar la parcare</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Aplicații pe ecranul mașinii (avansat)</string>
     <string name="standalone_section_warning">Acestea nu sunt aplicații Android Auto: CAR OS afișează ecranul normal al telefonului, implicit doar la parcare, și necesită root sau Shizuku. Folosește pe propriul risc.</string>
@@ -507,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Viteză, treaptă de viteză și senzori în timp real din mașină</string>
     <string name="setup_page_about_title">Despre</string>
     <string name="setup_page_about_subtitle">Ce este CAR OS, legăturile proiectului și cine a ajutat la construirea lui</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Conectează-te la o mașină pentru a-i vedea datele.</string>
     <string name="car_data_section_car">Mașină</string>
@@ -562,7 +564,6 @@
     <string name="car_data_app_label">Date mașină</string>
     <string name="car_data_show_in_car_title">Arată pe ecranul mașinii</string>
     <string name="car_data_show_in_car_subtitle">Adaugă o aplicație de diagnoză în mașină pentru aceste date live</string>
-
     <!-- about: the About page -->
     <string name="about_section_what_title">Ce este CAR OS</string>
     <string name="about_text">CAR OS este o reimplementare open-source a laturii de telefon a Android Auto: vorbește protocolul de proiecție Android Auto direct cu unitatea centrală a mașinii, desenează ecranul mașinii singur și execută aplicații de navigație, media și mesagerie fără a avea nevoie de Servicii Google Play.</string>
@@ -579,7 +580,6 @@
     <string name="about_section_oss_title">Componente open-source</string>
     <string name="about_oss_libraries_title">Biblioteci</string>
     <string name="about_oss_protocol_title">Definiții de protocol</string>
-
     <string name="obd_adapter_title">Citește un adaptor OBD2</string>
     <string name="obd_adapter_subtitle">Un adaptor ELM327 asociat prin Bluetooth, citit cât timp mașina e conectată: date despre motor pe care mașina nu le trimite către CAR OS. Doar citire: CAR OS nu scrie niciodată în mașină.</string>
     <string name="obd_simulated_title">Adaptor OBD2 simulat (depanare)</string>
@@ -606,7 +606,7 @@
     <string name="vehicles_import">Importă fișier…</string>
     <string name="vehicles_template">Scrie șablon</string>
     <string name="vehicles_builtin_fixes_title">Corecții auto integrate</string>
-    <string name="vehicles_builtin_fixes_subtitle">Corecții livrate de CAR OS pentru anumite unități principale: fără wireless unde eșuează, dimensiunea video, vocea navigației, mașini electrice, forma pixelilor ecranului, numele intrării Ieșire. Dezactivat: fiecare mașină funcționează ca înainte. O regulă din vehicles.json le poate activa pentru o mașină (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Corecții livrate de CAR OS pentru anumite unități principale: fără wireless unde eșuează, dimensiunea video, vocea navigației, mașini electrice, forma pixelilor ecranului, numele intrării Ieșire, Wi-Fi care își schimbă numele de fiecare dată. Dezactivat: fiecare mașină funcționează ca înainte. O regulă din vehicles.json le poate activa pentru o mașină (builtInFixes).</string>
     <string name="quirks_section_title">Particularitățile mașinii</string>
     <string name="quirks_subtitle">Asta, e lista particularităților.</string>
     <string name="quirks_hint">Suprascrie particularitățile din vehicles.json pentru o singură mașină: unitatea principală conectată ultima. Automat păstrează ce spun corecțiile auto integrate și vehicles.json pentru ea. Celelalte mașini nu sunt afectate.</string>
@@ -633,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automat: conectare wireless, cu excepția cazului în care corecțiile auto integrate sau vehicles.json spun că această unitate principală nu poate. Permite: conectare wireless chiar și atunci. Blochează: nu te conecta niciodată wireless la această mașină; celelalte mașini și comutatorul Wireless nu sunt afectate.</string>
     <string name="quirks_wireless_allow">Permite</string>
     <string name="quirks_wireless_block">Blochează</string>
+    <string name="quirks_changing_wifi_title">Nume Wi-Fi nou de fiecare dată</string>
+    <string name="quirks_changing_wifi_subtitle">Pentru ecranele aftermarket a căror rețea Wi-Fi are un nume nou la fiecare conectare (carplay_wifi_…). Activat: așteaptă până când telefonul vede rețeaua înainte de a cere Android să se conecteze și reîncearcă aproximativ trei minute cât timp ecranul rămâne conectat prin Bluetooth. Dezactivat: ca pentru orice mașină.</string>
     <string name="quirks_force_electric_title">Forțează electric</string>
     <string name="quirks_force_electric_subtitle">Pornit: spune aplicațiilor că mașina este electrică, chiar dacă aceasta nu raportează niciun tip de combustibil sau raportează unul necunoscut. Oprit: folosește ce raportează mașina.</string>
     <string name="quirks_exit_to_car_title">Opțiunea Ieșire către mașină</string>
@@ -723,9 +725,7 @@
     <string name="carapp_error_stopped">%1$s s-a oprit</string>
     <string name="carapp_error_google_only">%1$s acceptă doar Android Auto de la Google. Trebuie să permită CAR OS (vezi lista de aplicații de pe telefon).</string>
     <string name="carapp_error_cant_start">%1$s nu a putut porni: %2$s</string>
-
     <string name="dash_card_home">Acasă</string>
-
     <!-- home: smart-home actions and tiles (phone page, car card and app) -->
     <string name="home_app_label">Acasă</string>
     <string name="home_page_title">Acțiuni Acasă</string>
@@ -868,7 +868,6 @@
     <string name="aa_confirm_title">Dezactivezi Android Auto?</string>
     <string name="aa_confirm_text">CAR OS dezactivează Android Auto de la Google pentru acest utilizator prin Shizuku (pm disable-user). Se oprește, dispare din lista de aplicații și nu mai răspunde când se conectează o mașină, deci mașina ajunge mereu la CAR OS.\n\nNimic nu este dezinstalat și datele sale sunt păstrate. Mașinile, aplicațiile sau funcțiile care au nevoie de Android Auto de la Google nu vor funcționa până nu îl activezi din nou cu butonul de aici.</string>
     <string name="aa_confirm_action">Dezactivează</string>
-
     <string name="setup_section_companion">Wireless cu o apăsare</string>
     <string name="setup_companion_hint">Asociază o mașină la care te-ai conectat deja wireless: Android pornește apoi CAR OS când Bluetooth-ul acelei mașini se conectează, chiar și cu telefonul în buzunar. Android îți cere confirmarea o dată pentru fiecare mașină.</string>
     <string name="setup_companion_empty">Conectează-te wireless la o mașină o dată, apoi revino aici pentru a o asocia.</string>
@@ -876,10 +875,8 @@
     <string name="setup_action_associate">Asociază</string>
     <string name="setup_toggle_companion_shizuku_title">Aprobă Wi-Fi-ul mașinii cu Shizuku</string>
     <string name="setup_toggle_companion_shizuku_subtitle">Pentru mașinile asociate, Shizuku răspunde la întrebarea Android \"conectare la dispozitiv\", astfel încât nu mai este pusă din nou. Rețeaua mașinii rămâne proprie CAR OS, niciodată conexiunea la internet a telefonului. Necesită ca Shizuku să ruleze și să permită CAR OS.</string>
-
     <string name="setup_toggle_auto_pair_title">Asociază automat Bluetooth-ul mașinii</string>
     <string name="setup_toggle_auto_pair_subtitle">Pentru apeluri: când o mașină cu care telefonul nu este asociat cere asocierea prin Android Auto, CAR OS se asociază cu acea mașină prin Shizuku în loc de fereastra Android, dacă codul se potrivește cu cel trimis de mașină. Niciodată cu alt dispozitiv. Necesită ca Shizuku să ruleze și să permită CAR OS.</string>
-
     <string name="calibration_title">Calibrarea ecranului tactil</string>
     <string name="calibration_intro">Dacă atingerile ajung în locul greșit pe ecranul mașinii, măsurați ecranul tactil al acestei mașini: setați zona vizibilă din telefon, apoi atingeți 4 ținte pe ecranul mașinii. Faceți-o cu mașina oprită.</string>
     <string name="calibration_not_connected">Conectați-vă la mașină pentru a-i calibra ecranul tactil.</string>
@@ -913,6 +910,8 @@
     <string name="calibration_car_target">Atingeți centrul țintei %1$d</string>
     <string name="calibration_car_target_retry">Atingeți din nou ținta %1$d</string>
     <string name="calibration_car_verify">Atingeți ținta verde pentru a păstra această calibrare (%1$d s)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="notif_assistant_no_car_screen">%1$s nu are ecran pentru mașină: s-a deschis pe telefon</string>
     <string name="setup_toggle_location_off_always_title">Chiar și dacă era pornită înainte</string>
     <string name="setup_toggle_location_off_always_subtitle">Oprește locația chiar dacă era deja pornită la conectarea mașinii. Altfel se oprește doar locația activată de CAR OS.</string>
     <string name="carapp_error_stopped_repeatedly">%1$s s-a blocat de trei ori la rând și nu va mai fi repornit</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Låter dig använda telefonskärmen från bilen: CAR OS återger beröringarna som görs på bilskärmen på telefonen och kontrollerar vilken app som är i förgrunden, så att telefonskärmen förblir pausad under körning om den inte visar en navigeringsapp. CAR OS läser inget annat.</string>
     <string name="mirror_locked_placeholder">Telefonskärmen är pausad medan telefonen är låst. Lås upp telefonen för att visa den.</string>
     <string name="mirror_driving_no_accessibility">Telefonskärmen är pausad under körning. För att visa navigeringsappar under körning, aktivera CAR OS i telefonens tillgänglighetsinställningar: det talar om för CAR OS vilken app som är öppen.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">Telefonskärmen behöver Androids skärminspelningsbehörighet. Öppna CAR OSs Billjud-inställningar på telefonen, tryck på Skärminspelningsbehörighet och välj Hela skärmen.</string>
     <string name="mirror_capture_failed">Android vägrade dela telefonskärmen. Tryck igen på Skärminspelningsbehörighet i CAR OSs Billjud-inställningar på telefonen och välj Hela skärmen.</string>
     <string name="mirror_need_accessibility">För att använda telefonen från bilen, aktivera CAR OS i telefonens tillgänglighetsinställningar.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Tillbaka</string>
     <string name="common_up">Upp</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Inga objekt</string>
     <string name="common_unsupported_screen">Denna skärm stöds inte än</string>
     <string name="common_loading">Laddar</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Bilskärm</string>
     <string name="setup_page_car_screen_subtitle">Färger, fältets position, telefonskärm</string>
@@ -185,6 +183,28 @@
     <string name="setup_car_action_open_media">Öppna mediaappen</string>
     <string name="setup_car_action_open_phone">Öppna telefonappen</string>
     <string name="setup_car_action_nothing">Ingenting</string>
+    <string name="setup_car_key_up">Upp</string>
+    <string name="setup_car_key_down">Ned</string>
+    <string name="setup_car_key_left">Vänster</string>
+    <string name="setup_car_key_right">Höger</string>
+    <string name="setup_car_key_select">Välj (tryck på vredet)</string>
+    <string name="setup_car_key_back">Tillbaka</string>
+    <string name="setup_car_key_home">Hem</string>
+    <string name="setup_car_key_menu">Meny</string>
+    <string name="setup_car_key_search">Sök / röst</string>
+    <string name="setup_car_key_call">Ring</string>
+    <string name="setup_car_key_end_call">Lägg på</string>
+    <string name="setup_car_key_play_pause">Spela/pausa</string>
+    <string name="setup_car_key_next">Nästa</string>
+    <string name="setup_car_key_previous">Föregående</string>
+    <string name="setup_car_key_volume_up">Volym upp</string>
+    <string name="setup_car_key_volume_down">Volym ned</string>
+    <string name="setup_car_key_mute">Ljud av</string>
+    <string name="setup_car_key_media">Media</string>
+    <string name="setup_car_key_navigation">Navigering</string>
+    <string name="setup_car_key_radio">Radio</string>
+    <string name="setup_car_key_tel">Telefon</string>
+    <string name="setup_car_key_button">Knapp %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Inte anknuten till Google. Android Auto är ett varumärke som tillhör Google LLC.</string>
     <string name="setup_choice_style">Stil</string>
     <string name="setup_choice_theme">Tema</string>
@@ -209,7 +229,6 @@
     <string name="setup_switch_passenger">Passagerarläge: inga körbegränsningar (föraren får inte använda skärmen)</string>
     <string name="setup_switch_message_notifications">Meddelandeaviseringar</string>
     <string name="setup_switch_audio_next_connection">Telefonljud i bilen (nästa anslutning)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Telefoncertifikat</string>
     <string name="cert_hint">Head units kontrollerar telefonens certifikat. Head units med öppen källkod accepterar det genererade; bilar som använder Googles head unit-programvara accepterar bara ett certifikat utfärdat av Google, som CAR OS inte kan inkludera. Du kan importera ett som du har rätt att använda (PEM-certifikat + PKCS#8-nyckel, eller PKCS#12). Du kan också ladda ner det från den senaste Android Auto-appen (github.com/iscle/android-auto-certificates).</string>
@@ -229,7 +248,6 @@
     <string name="cert_p12_dialog_title">PKCS#12-lösenord</string>
     <string name="cert_action_import_confirm">Importera</string>
     <string name="cert_imported_fallback">importerat</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Head unit-server</string>
     <string name="huserver_toggle_subtitle">Som Android Autos utvecklarläge, för skrivbords-head unit, DHU, openauto, Headunit Revived. Endast nåbar via adb: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -241,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">Erbjuder också "Telefonskärm" till den som ansluter här. Riskabelt: de ser telefonens skärm och kan trycka på den, så lämna den av om du inte litar på head unit-enheten.</string>
     <string name="huserver_toggle_localhost_title">Tillåt localhost (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Tillåt en anslutning från en Android-Auto-i-webbläsaren-app på den här telefonen, för bilar utan Android Auto (t.ex. Tesla). Vilken app som helst på telefonen skulle kunna ansluta, så lämna den av om du inte använder en sådan.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Meddelanden</string>
     <string name="msg_page_subtitle">Banners och uppläsning</string>
@@ -261,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Automatiskt svar</string>
     <string name="msg_toggle_autoreply_subtitle">Svarar personer som skriver, en gång per konversation och körning (inte grupper)</string>
     <string name="msg_autoreply_field_label">Svar</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Billjud</string>
     <string name="audio_page_subtitle">Hur telefonens ljud når bilen</string>
@@ -290,7 +306,6 @@
     <string name="audio_car_mic_ready">Klart: att slå på eller av gäller direkt, även när du är ansluten.</string>
     <string name="audio_car_mic_needs_android10">Kräver Android 10 eller nyare.</string>
     <string name="audio_car_mic_needs_shizuku">Kräver Shizuku, igång och tillåtet för CAR OS (se Shizuku-metoden ovan).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Telefonskärm</string>
     <string name="phone_toggle_enable_title">Telefonskärm i bilen</string>
@@ -299,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Aktivera CAR OS i Tillgänglighet. Sidoladdade appar kan först behöva "Tillåt begränsade inställningar" i CAR OSs appinfo</string>
     <string name="phone_hint_touch_capture">Bilden använder skärminspelningsbehörigheten (sidan Billjud, välj Hela skärmen).</string>
     <string name="phone_app_row_subtitle">Telefonens egen skärm, för appar CAR OS inte kan hosta</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Röstassistent</string>
     <string name="assistant_page_subtitle">Vad röstknappen öppnar</string>
@@ -311,7 +325,6 @@
     <string name="assistant_hint">Rattens röstknapp och fältets mikrofon öppnar denna assistent. Assistenter med en bilapp, som Lapin, fungerar bäst.</string>
     <string name="assistant_car_screen_toggle_title">Öppna assistenter utan bilapp på bilskärmen</string>
     <string name="assistant_car_screen_toggle_subtitle">När bilen är parkerad visas assistentens röstgränssnitt på bilskärmen i stället för på telefonen. Under körning öppnas den på telefonen, om inte passagerarläge är på. Kräver root eller Shizuku.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Bilanslutning</string>
     <string name="notif_action_stop">Stopp</string>
@@ -366,7 +379,6 @@
     <string name="notif_navigation_no_app_text">Ingen navigeringsapp i bilen</string>
     <string name="notif_assistant_title">Assistent</string>
     <string name="notif_assistant_choose_text">Välj en röstassistent i CAR OSs inställningar på telefonen</string>
-    <string name="notif_assistant_no_car_screen">%1$s har ingen bilskärm: den öppnades på telefonen</string>
     <string name="notif_assistant_cant_open">%1$s kan inte öppnas. Välj en annan assistent i CAR OSs inställningar</string>
     <string name="notif_parked_only_title">Inte tillgängligt under körning</string>
     <string name="notif_parked_only_text">Parkera för att använda detta</string>
@@ -375,11 +387,9 @@
     <string name="notif_clear_all">Rensa alla</string>
     <string name="notif_new_message_placeholder">Nytt meddelande</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Appar</string>
     <string name="dash_menu_home">Hem</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Ingen navigeringsapp</string>
     <string name="nav_dashboard_where_to">Vart?</string>
@@ -388,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s är en telefonapp: dess karta öppnas i helskärm.</string>
     <string name="nav_guidance_on_phone">%1$s, på telefonen</string>
     <string name="nav_next_step_then">Sedan</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Musik</string>
     <string name="media_nothing_playing">Inget spelas</string>
@@ -413,7 +422,6 @@
     <string name="media_action_pause">Pausa</string>
     <string name="media_action_play">Spela</string>
     <string name="media_queue_empty">Kön är tom</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Ge CAR OS aviseringsåtkomst på telefonen för att se meddelanden här</string>
     <string name="msg_listener_not_ready">Inget att se här än</string>
@@ -427,10 +435,8 @@
     <string name="msg_reply_hint">Meddelande till %1$s</string>
     <string name="msg_message_count_one">1 meddelande</string>
     <string name="msg_message_count_many">%1$d meddelanden</string>
-
     <string name="assistant_mic_label">Assistent</string>
     <string name="assistant_listening">Lyssnar…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Senaste</string>
     <string name="phone_tab_contacts">Kontakter</string>
@@ -458,14 +464,11 @@
     <string name="dash_event_navigate">Navigera</string>
     <string name="dash_latest_label">Senaste</string>
     <string name="cluster_arrival_time">Ankomst %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">Sökning är tillgänglig när bilen är parkerad</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Appar på bilskärmen (avancerat)</string>
     <string name="standalone_section_warning">Det här är inte Android Auto-appar: CAR OS visar deras vanliga telefonskärm, som standard bara när bilen är parkerad, och kräver root eller Shizuku. Använd på egen risk.</string>
@@ -507,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Hastighet, växel och sensorer direkt från bilen</string>
     <string name="setup_page_about_title">Om</string>
     <string name="setup_page_about_subtitle">Vad CAR OS är, projektlänkarna och vem som hjälpte till att bygga det</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Anslut till en bil för att se dess data.</string>
     <string name="car_data_section_car">Bil</string>
@@ -562,7 +564,6 @@
     <string name="car_data_app_label">Bildata</string>
     <string name="car_data_show_in_car_title">Visa på bilens skärm</string>
     <string name="car_data_show_in_car_subtitle">Lägg till en diagnosapp i bilen för den här livedatan</string>
-
     <!-- about: the About page -->
     <string name="about_section_what_title">Vad CAR OS är</string>
     <string name="about_text">CAR OS är en öppen källkod-återimplementering av telefonsidan av Android Auto: den talar Android Autos projektionsprotokoll direkt med bilens head unit, ritar själv bilskärmen och kör navigations-, media- och meddelandeappar utan att behöva Google Play-tjänster.</string>
@@ -579,7 +580,6 @@
     <string name="about_section_oss_title">Komponenter med öppen källkod</string>
     <string name="about_oss_libraries_title">Bibliotek</string>
     <string name="about_oss_protocol_title">Protokolldefinitioner</string>
-
     <string name="obd_adapter_title">Läs en OBD2-adapter</string>
     <string name="obd_adapter_subtitle">En ELM327-adapter parkopplad via Bluetooth, läst medan bilen är ansluten: motordata som bilen inte skickar till CAR OS. Bara läsning: CAR OS skriver aldrig till bilen.</string>
     <string name="obd_simulated_title">Simulerad OBD2-adapter (felsökning)</string>
@@ -606,7 +606,7 @@
     <string name="vehicles_import">Importera fil…</string>
     <string name="vehicles_template">Skriv mall</string>
     <string name="vehicles_builtin_fixes_title">Inbyggda bilkorrigeringar</string>
-    <string name="vehicles_builtin_fixes_subtitle">Korrigeringar som CAR OS levererar för vissa huvudenheter: ingen trådlös anslutning där den misslyckas, videostorlek, navigeringsröst, elbilar, skärmens pixelform, namnet på Avsluta. Av: varje bil fungerar som förut. En regel i vehicles.json kan slå på dem för en bil (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Korrigeringar som CAR OS levererar för vissa huvudenheter: ingen trådlös anslutning där den misslyckas, videostorlek, navigeringsröst, elbilar, skärmens pixelform, namnet på Avsluta, Wi-Fi som byter namn varje gång. Av: varje bil fungerar som förut. En regel i vehicles.json kan slå på dem för en bil (builtInFixes).</string>
     <string name="quirks_section_title">Bilens egenheter</string>
     <string name="quirks_subtitle">Detta, är listan över egenheter.</string>
     <string name="quirks_hint">Åsidosätt vehicles.json:s egenheter för en bil: den huvudenhet som anslöts senast. Automatiskt behåller det som de inbyggda bilkorrigeringarna och din vehicles.json säger om den. Andra bilar påverkas inte.</string>
@@ -633,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automatiskt: anslut trådlöst om inte de inbyggda bilkorrigeringarna eller din vehicles.json säger att denna huvudenhet inte kan. Tillåt: anslut trådlöst även då. Blockera: anslut aldrig trådlöst till denna bil; andra bilar och Trådlöst-reglaget påverkas inte.</string>
     <string name="quirks_wireless_allow">Tillåt</string>
     <string name="quirks_wireless_block">Blockera</string>
+    <string name="quirks_changing_wifi_title">Nytt Wi-Fi-namn varje gång</string>
+    <string name="quirks_changing_wifi_subtitle">För eftermarknadsskärmar vars Wi-Fi får ett nytt namn vid varje anslutning (carplay_wifi_…). På: vänta tills telefonen ser nätverket innan Android ombeds ansluta, och fortsätt försöka igen i ungefär tre minuter så länge skärmen är ansluten via Bluetooth. Av: som för vilken bil som helst.</string>
     <string name="quirks_force_electric_title">Tvinga elektrisk</string>
     <string name="quirks_force_electric_subtitle">På: tala om för apparna att bilen är elektrisk även om den inte rapporterar någon bränsletyp eller rapporterar en okänd. Av: använd det bilen rapporterar.</string>
     <string name="quirks_exit_to_car_title">Posten Avsluta till bilen</string>
@@ -724,9 +726,7 @@
     <string name="carapp_error_stopped">%1$s stoppades</string>
     <string name="carapp_error_google_only">%1$s accepterar endast Googles Android Auto. Den måste tillåta CAR OS (se applistan på telefonen).</string>
     <string name="carapp_error_cant_start">%1$s kunde inte starta: %2$s</string>
-
     <string name="dash_card_home">Hem</string>
-
     <!-- home: smart-home actions and tiles (phone page, car card and app) -->
     <string name="home_app_label">Hem</string>
     <string name="home_page_title">Hem-åtgärder</string>
@@ -868,7 +868,6 @@
     <string name="aa_confirm_title">Inaktivera Android Auto?</string>
     <string name="aa_confirm_text">CAR OS inaktiverar Googles Android Auto för denna användare via Shizuku (pm disable-user). Den slutar köra, försvinner från applistan och svarar inte längre när en bil ansluter, så bilen går alltid till CAR OS.\n\nInget avinstalleras och dess data bevaras. Bilar, appar eller funktioner som behöver Googles Android Auto fungerar inte förrän du aktiverar den igen med knappen här.</string>
     <string name="aa_confirm_action">Inaktivera</string>
-
     <string name="setup_section_companion">Trådlöst med ett tryck</string>
     <string name="setup_companion_hint">Koppla en bil du redan anslutit till trådlöst: Android startar då CAR OS när den bilens Bluetooth ansluter, även med telefonen i fickan. Android ber dig bekräfta en gång per bil.</string>
     <string name="setup_companion_empty">Anslut till en bil trådlöst en gång, och kom sedan tillbaka hit för att koppla den.</string>
@@ -876,10 +875,8 @@
     <string name="setup_action_associate">Koppla</string>
     <string name="setup_toggle_companion_shizuku_title">Godkänn bilens Wi-Fi med Shizuku</string>
     <string name="setup_toggle_companion_shizuku_subtitle">För kopplade bilar svarar Shizuku på Androids fråga om att \"ansluta till enhet\", så den ställs inte igen. Bilens nätverk förblir CAR OSs eget, aldrig telefonens internetanslutning. Kräver att Shizuku körs och tillåter CAR OS.</string>
-
     <string name="setup_toggle_auto_pair_title">Para ihop bilens Bluetooth automatiskt</string>
     <string name="setup_toggle_auto_pair_subtitle">För samtal: när en bil som telefonen inte är ihopkopplad med ber om att kopplas ihop via Android Auto, kopplar CAR OS ihop sig med den bilen via Shizuku istället för Androids dialog, om koden stämmer med den bilen skickade. Aldrig med någon annan enhet. Kräver att Shizuku körs och tillåter CAR OS.</string>
-
     <string name="calibration_title">Kalibrering av pekskärmen</string>
     <string name="calibration_intro">Om tryck hamnar på fel ställe på bilens skärm kan du mäta upp den här bilens pekskärm: du ställer in det synliga området på telefonen och trycker sedan på 4 mål på bilens skärm. Gör det när bilen står still.</string>
     <string name="calibration_not_connected">Anslut till bilen för att kalibrera dess pekskärm.</string>
@@ -913,6 +910,8 @@
     <string name="calibration_car_target">Tryck mitt på mål %1$d</string>
     <string name="calibration_car_target_retry">Tryck på mål %1$d igen</string>
     <string name="calibration_car_verify">Tryck på det gröna målet för att behålla kalibreringen (%1$d s)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="notif_assistant_no_car_screen">%1$s har ingen bilskärm: den öppnades på telefonen</string>
     <string name="setup_toggle_location_off_always_title">Även om den var på innan</string>
     <string name="setup_toggle_location_off_always_subtitle">Stänger av plats även om den redan var på när bilen anslöt. Annars stängs bara plats som CAR OS slog på av.</string>
     <string name="carapp_error_stopped_repeatedly">%1$s kraschade tre gånger i rad och startas inte längre om</string>

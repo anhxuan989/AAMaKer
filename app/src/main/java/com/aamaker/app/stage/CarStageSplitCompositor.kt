@@ -959,8 +959,8 @@ class CarStageSplitCompositor {
 
                 val cx = (seamLeft + seamRight) * 0.5f
                 val cy = (area.top + area.bottom) * 0.5f
-                seamHandleRect = RectF(cx - 4f, cy - 36f, cx + 4f, cy + 36f)
-                canvas.drawRoundRect(seamHandleRect, 4f, 4f, if (isDraggingSeam) handleActivePaint else handlePaint)
+                seamHandleRect = RectF(cx - 1.5f, cy - 20f, cx + 1.5f, cy + 20f)
+                canvas.drawRoundRect(seamHandleRect, 2f, 2f, if (isDraggingSeam) handleActivePaint else handlePaint)
                 hasUiElements = true
 
                 if (showRightPicker) {

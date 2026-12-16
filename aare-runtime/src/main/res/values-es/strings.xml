@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Te permite usar la pantalla del teléfono desde el coche: CAR OS reproduce en el teléfono los toques realizados en la pantalla del coche y comprueba qué app está en primer plano para que la pantalla del teléfono permanezca en pausa mientras conduces, a menos que muestre una app de navegación. CAR OS no lee nada más.</string>
     <string name="mirror_locked_placeholder">La pantalla del teléfono está en pausa mientras el teléfono está bloqueado. Desbloquéalo para mostrarla.</string>
     <string name="mirror_driving_no_accessibility">La pantalla del teléfono está en pausa mientras conduces. Para mostrar apps de navegación mientras conduces, activa CAR OS en los ajustes de accesibilidad del teléfono: así CAR OS sabe qué app está abierta.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">La pantalla del teléfono necesita el permiso de captura de pantalla de Android. En el teléfono, abre los ajustes de Audio del coche de CAR OS, toca Permiso de captura de pantalla y elige Pantalla completa.</string>
     <string name="mirror_capture_failed">Android rechazó compartir la pantalla del teléfono. En el teléfono, vuelve a tocar Permiso de captura de pantalla en los ajustes de Audio del coche de CAR OS y elige Pantalla completa.</string>
     <string name="mirror_need_accessibility">Para usar el teléfono desde el coche, activa CAR OS en los ajustes de accesibilidad del teléfono.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Atrás</string>
     <string name="common_up">Arriba</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Sin elementos</string>
     <string name="common_unsupported_screen">Esta pantalla aún no es compatible</string>
     <string name="common_loading">Cargando</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Pantalla del coche</string>
     <string name="setup_page_car_screen_subtitle">Colores, posición de la barra, pantalla del teléfono</string>
@@ -109,10 +107,6 @@
     <string name="setup_toggle_split_screen_subtitle">Mantén pulsada una app en la barra del coche para abrirla junto a la actual (diseño de barra de tareas, solo pantallas anchas)</string>
     <string name="car_split_close">Cerrar pantalla dividida</string>
     <string name="car_split_open_beside">Abrir junto a la app actual</string>
-    <string name="car_split_pick_app">Elegir segunda app</string>
-    <string name="car_split_swap">Intercambiar paneles</string>
-    <string name="app_label_android_auto_format">%1$s (AA)</string>
-    <string name="app_badge_android_auto">Interfaz Android Auto</string>
     <string name="setup_choice_text_size">Tamaño del texto</string>
     <string name="setup_choice_control_size">Tamaño de los controles</string>
     <string name="setup_choice_size_default">Predeterminado</string>
@@ -189,6 +183,28 @@
     <string name="setup_car_action_open_media">Abrir app multimedia</string>
     <string name="setup_car_action_open_phone">Abrir app de teléfono</string>
     <string name="setup_car_action_nothing">Nada</string>
+    <string name="setup_car_key_up">Arriba</string>
+    <string name="setup_car_key_down">Abajo</string>
+    <string name="setup_car_key_left">Izquierda</string>
+    <string name="setup_car_key_right">Derecha</string>
+    <string name="setup_car_key_select">Aceptar (pulsar la rueda)</string>
+    <string name="setup_car_key_back">Atrás</string>
+    <string name="setup_car_key_home">Inicio</string>
+    <string name="setup_car_key_menu">Menú</string>
+    <string name="setup_car_key_search">Buscar / voz</string>
+    <string name="setup_car_key_call">Descolgar</string>
+    <string name="setup_car_key_end_call">Colgar</string>
+    <string name="setup_car_key_play_pause">Play/pausa</string>
+    <string name="setup_car_key_next">Siguiente</string>
+    <string name="setup_car_key_previous">Anterior</string>
+    <string name="setup_car_key_volume_up">Subir volumen</string>
+    <string name="setup_car_key_volume_down">Bajar volumen</string>
+    <string name="setup_car_key_mute">Silencio</string>
+    <string name="setup_car_key_media">Música (MEDIA)</string>
+    <string name="setup_car_key_navigation">Mapa (NAV)</string>
+    <string name="setup_car_key_radio">Radio</string>
+    <string name="setup_car_key_tel">Teléfono (TEL)</string>
+    <string name="setup_car_key_button">Botón %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · No afiliado con Google. Android Auto es una marca registrada de Google LLC.</string>
     <string name="setup_choice_style">Estilo</string>
     <string name="setup_choice_theme">Tema</string>
@@ -213,7 +229,6 @@
     <string name="setup_switch_passenger">Modo pasajero: sin restricciones de conducción (el conductor no debe usar la pantalla)</string>
     <string name="setup_switch_message_notifications">Notificaciones de mensajes</string>
     <string name="setup_switch_audio_next_connection">Audio del teléfono en el coche (próxima conexión)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Certificados del teléfono</string>
     <string name="cert_hint">Las unidades centrales comprueban el certificado del teléfono. Las unidades centrales de código abierto aceptan el generado automáticamente; los coches que usan el software de unidad central de Google solo aceptan un certificado emitido por Google, que CAR OS no puede incluir. Puedes importar uno que tengas derecho a usar (certificado PEM + clave PKCS#8, o PKCS#12). También puedes descargar el de la última versión de la app Android Auto (github.com/iscle/android-auto-certificates).</string>
@@ -233,7 +248,6 @@
     <string name="cert_p12_dialog_title">Contraseña de PKCS#12</string>
     <string name="cert_action_import_confirm">Importar</string>
     <string name="cert_imported_fallback">importado</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Servidor de unidad central</string>
     <string name="huserver_toggle_subtitle">Como el modo de desarrollador de Android Auto, para la unidad central de escritorio, DHU, openauto, Headunit Revived. Solo accesible mediante adb: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -245,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">También ofrece «Pantalla del teléfono» a quien se conecte aquí. Es arriesgado: esa persona ve la pantalla del teléfono y puede tocarla, así que déjalo desactivado a menos que confíes en la unidad central.</string>
     <string name="huserver_toggle_localhost_title">Permitir localhost (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Acepta una conexión de una app de Android Auto en el navegador en este teléfono, para coches sin Android Auto (por ejemplo, Tesla). Cualquier app del teléfono podría conectarse, así que déjalo desactivado a menos que uses una.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Mensajes</string>
     <string name="msg_page_subtitle">Avisos y lectura en voz alta</string>
@@ -265,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Respuesta automática</string>
     <string name="msg_toggle_autoreply_subtitle">Responde a quien escriba, una vez por conversación y por trayecto (no a grupos)</string>
     <string name="msg_autoreply_field_label">Respuesta</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Audio del coche</string>
     <string name="audio_page_subtitle">Cómo llega el sonido del teléfono al coche</string>
@@ -294,7 +306,6 @@
     <string name="audio_car_mic_ready">Listo: activarlo o desactivarlo se aplica al momento, incluso conectado.</string>
     <string name="audio_car_mic_needs_android10">Necesita Android 10 o posterior.</string>
     <string name="audio_car_mic_needs_shizuku">Necesita Shizuku, en ejecución y permitido para CAR OS (consulta el método Shizuku más arriba).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Pantalla del teléfono</string>
     <string name="phone_toggle_enable_title">Pantalla del teléfono en el coche</string>
@@ -303,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Activa CAR OS en Accesibilidad. Las apps instaladas manualmente pueden necesitar antes «Permitir ajustes restringidos» en la información de la app de CAR OS</string>
     <string name="phone_hint_touch_capture">La imagen usa el permiso de captura de pantalla (página Audio del coche, elige Pantalla completa).</string>
     <string name="phone_app_row_subtitle">La propia pantalla del teléfono, para apps que CAR OS no puede alojar</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Asistente de voz</string>
     <string name="assistant_page_subtitle">Qué abre el botón de voz</string>
@@ -315,7 +325,6 @@
     <string name="assistant_hint">El botón de voz del volante y el micrófono de la barra abren este asistente. Los asistentes con una app de coche, como Lapin, funcionan mejor.</string>
     <string name="assistant_car_screen_toggle_title">Abrir en la pantalla del coche los asistentes sin app para el coche</string>
     <string name="assistant_car_screen_toggle_subtitle">Al estacionar, muestra la interfaz de voz del asistente en la pantalla del coche en lugar del teléfono. Mientras conduces se abre en el teléfono, salvo que el modo pasajero esté activado. Necesita root o Shizuku.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Conexión del coche</string>
     <string name="notif_action_stop">Detener</string>
@@ -370,7 +379,6 @@
     <string name="notif_navigation_no_app_text">No hay app de navegación en el coche</string>
     <string name="notif_assistant_title">Asistente</string>
     <string name="notif_assistant_choose_text">Elige un asistente de voz en los ajustes de CAR OS en el teléfono</string>
-    <string name="notif_assistant_no_car_screen">%1$s no tiene pantalla de coche: se abrió en el teléfono</string>
     <string name="notif_assistant_cant_open">No se puede abrir %1$s. Elige otro asistente en los ajustes de CAR OS</string>
     <string name="notif_parked_only_title">No disponible mientras conduces</string>
     <string name="notif_parked_only_text">Estaciona para usar esto</string>
@@ -379,11 +387,9 @@
     <string name="notif_clear_all">Borrar todo</string>
     <string name="notif_new_message_placeholder">Mensaje nuevo</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Apps</string>
     <string name="dash_menu_home">Inicio</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Sin app de navegación</string>
     <string name="nav_dashboard_where_to">¿Adónde vamos?</string>
@@ -392,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s es una app del teléfono: su mapa se abre a pantalla completa.</string>
     <string name="nav_guidance_on_phone">%1$s, en el teléfono</string>
     <string name="nav_next_step_then">Luego</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Música</string>
     <string name="media_nothing_playing">No hay nada reproduciéndose</string>
@@ -417,7 +422,6 @@
     <string name="media_action_pause">Pausar</string>
     <string name="media_action_play">Reproducir</string>
     <string name="media_queue_empty">La cola está vacía</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Concede a CAR OS acceso a las notificaciones en el teléfono para ver mensajes aquí</string>
     <string name="msg_listener_not_ready">Todavía no hay nada que ver aquí</string>
@@ -431,10 +435,8 @@
     <string name="msg_reply_hint">Mensaje para %1$s</string>
     <string name="msg_message_count_one">1 mensaje</string>
     <string name="msg_message_count_many">%1$d mensajes</string>
-
     <string name="assistant_mic_label">Asistente</string>
     <string name="assistant_listening">Escuchando…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Recientes</string>
     <string name="phone_tab_contacts">Contactos</string>
@@ -462,14 +464,11 @@
     <string name="dash_event_navigate">Navegar</string>
     <string name="dash_latest_label">Reciente</string>
     <string name="cluster_arrival_time">Llegada %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">La búsqueda está disponible al estacionar</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Apps en la pantalla del coche (avanzado)</string>
     <string name="standalone_section_warning">Estas no son apps de Android Auto: CAR OS muestra su pantalla normal del teléfono, por defecto solo mientras está estacionado, y necesita root o Shizuku. Úsalo bajo tu propia responsabilidad.</string>
@@ -511,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Velocidad, marcha y sensores en vivo desde el coche</string>
     <string name="setup_page_about_title">Acerca de</string>
     <string name="setup_page_about_subtitle">Qué es CAR OS, los enlaces del proyecto y quién ayudó a crearlo</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Conéctate a un coche para ver sus datos.</string>
     <string name="car_data_section_car">Coche</string>
@@ -566,7 +564,6 @@
     <string name="car_data_app_label">Datos del coche</string>
     <string name="car_data_show_in_car_title">Mostrar en la pantalla del coche</string>
     <string name="car_data_show_in_car_subtitle">Añade una app de diagnóstico en el coche para estos datos en vivo</string>
-
     <!-- about: la página Acerca de -->
     <string name="about_section_what_title">Qué es CAR OS</string>
     <string name="about_text">CAR OS es una reimplementación de código abierto del lado del teléfono de Android Auto: habla el protocolo de proyección de Android Auto directamente con la unidad central del coche, dibuja la pantalla del coche por sí mismo y ejecuta apps de navegación, multimedia y mensajería sin necesitar los Servicios de Google Play.</string>
@@ -583,7 +580,6 @@
     <string name="about_section_oss_title">Componentes de código abierto</string>
     <string name="about_oss_libraries_title">Bibliotecas</string>
     <string name="about_oss_protocol_title">Definiciones del protocolo</string>
-
     <string name="obd_adapter_title">Leer un adaptador OBD2</string>
     <string name="obd_adapter_subtitle">Un adaptador ELM327 emparejado por Bluetooth, leído mientras el coche está conectado: datos del motor que el coche no envía a CAR OS. Solo lectura: CAR OS nunca escribe en el coche.</string>
     <string name="obd_simulated_title">Adaptador OBD2 simulado (depuración)</string>
@@ -610,7 +606,7 @@
     <string name="vehicles_import">Importar archivo…</string>
     <string name="vehicles_template">Escribir plantilla</string>
     <string name="vehicles_builtin_fixes_title">Correcciones de coche integradas</string>
-    <string name="vehicles_builtin_fixes_subtitle">Correcciones que CAR OS incluye para unidades principales concretas: sin conexión inalámbrica donde falla, tamaño de vídeo, voz de navegación, coches eléctricos, forma de los píxeles de la pantalla, nombre de Salir. Desactivado: cada coche funciona como antes. Una regla de vehicles.json puede activarlas para un coche (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Correcciones que CAR OS incluye para unidades principales concretas: sin conexión inalámbrica donde falla, tamaño de vídeo, voz de navegación, coches eléctricos, forma de los píxeles de la pantalla, nombre de Salir, Wi-Fi que cambia de nombre cada vez. Desactivado: cada coche funciona como antes. Una regla de vehicles.json puede activarlas para un coche (builtInFixes).</string>
     <string name="quirks_section_title">Rarezas del coche</string>
     <string name="quirks_subtitle">Esto, es la lista de rarezas.</string>
     <string name="quirks_hint">Anula las rarezas de vehicles.json para un coche: la unidad principal conectada más recientemente. Automático conserva lo que las correcciones de coche integradas y tu vehicles.json indican para él. Los demás coches no se ven afectados.</string>
@@ -637,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automático: se conecta de forma inalámbrica salvo que las correcciones de coche integradas o tu vehicles.json indiquen que esta unidad principal no puede. Permitir: se conecta de forma inalámbrica aun así. Bloquear: nunca se conecta de forma inalámbrica a este coche; los demás coches y el interruptor Inalámbrica no se ven afectados.</string>
     <string name="quirks_wireless_allow">Permitir</string>
     <string name="quirks_wireless_block">Bloquear</string>
+    <string name="quirks_changing_wifi_title">Wi-Fi con nombre nuevo cada vez</string>
+    <string name="quirks_changing_wifi_subtitle">Para pantallas genéricas cuya Wi-Fi cambia de nombre en cada conexión (carplay_wifi_…). Activado: espera a que el móvil vea esa red antes de pedir a Android que se conecte, y sigue reintentando unos tres minutos mientras la pantalla siga conectada por Bluetooth. Desactivado: como con cualquier coche.</string>
     <string name="quirks_force_electric_title">Forzar eléctrico</string>
     <string name="quirks_force_electric_subtitle">Activado: indica a las apps que el coche es eléctrico aunque no informe tipo de combustible o informe uno desconocido. Desactivado: usa lo que informa el coche.</string>
     <string name="quirks_exit_to_car_title">Entrada Salir al coche</string>
@@ -728,7 +726,6 @@
     <string name="carapp_error_google_only">%1$s solo acepta Android Auto de Google. Debe permitir CAR OS (consulta la lista de apps en el teléfono).</string>
     <string name="carapp_error_cant_start">%1$s no pudo iniciarse: %2$s</string>
     <string name="dash_card_home">Casa</string>
-
     <!-- home: acciones y tarjetas de casa inteligente (página del teléfono, tarjeta del coche y app) -->
     <string name="home_app_label">Casa</string>
     <string name="home_page_title">Acciones de casa</string>
@@ -870,7 +867,6 @@
     <string name="aa_confirm_title">¿Deshabilitar Android Auto?</string>
     <string name="aa_confirm_text">CAR OS deshabilita el Android Auto de Google para este usuario mediante Shizuku (pm disable-user). Deja de ejecutarse, desaparece de la lista de apps y ya no responde cuando se conecta un coche, así que el coche siempre va a CAR OS.\n\nNo se desinstala nada y sus datos se conservan. Los coches, apps o funciones que necesiten el Android Auto de Google no funcionarán hasta que lo vuelvas a habilitar con el botón de aquí.</string>
     <string name="aa_confirm_action">Deshabilitar</string>
-
     <string name="setup_section_companion">Inalámbrica con un toque</string>
     <string name="setup_companion_hint">Asocia un coche al que ya te hayas conectado de forma inalámbrica: Android iniciará entonces CAR OS cuando se conecte el Bluetooth de ese coche, incluso con el teléfono en el bolsillo. Android te pide confirmarlo una vez por coche.</string>
     <string name="setup_companion_empty">Conéctate a un coche de forma inalámbrica una vez y luego vuelve aquí para asociarlo.</string>
@@ -878,10 +874,8 @@
     <string name="setup_action_associate">Asociar</string>
     <string name="setup_toggle_companion_shizuku_title">Aprobar el Wi-Fi del coche con Shizuku</string>
     <string name="setup_toggle_companion_shizuku_subtitle">En los coches asociados, Shizuku responde a la pregunta de Android \"conectar al dispositivo\", así que no se vuelve a preguntar. La red del coche sigue siendo propia de CAR OS, nunca la conexión a internet del teléfono. Necesita que Shizuku esté en ejecución y permita CAR OS.</string>
-
     <string name="setup_toggle_auto_pair_title">Emparejar el Bluetooth del coche automáticamente</string>
     <string name="setup_toggle_auto_pair_subtitle">Para llamadas: cuando un coche con el que el teléfono no está emparejado pide emparejarse por Android Auto, CAR OS se empareja con ese coche mediante Shizuku en lugar del cuadro de diálogo de Android, si el código coincide con el que envió el coche. Nunca con ningún otro dispositivo. Necesita que Shizuku esté en ejecución y permita CAR OS.</string>
-
     <string name="calibration_title">Calibración de la pantalla táctil</string>
     <string name="calibration_intro">Si los toques llegan al lugar equivocado en la pantalla del coche, mide la pantalla táctil de este coche: ajustas el área visible desde el teléfono y luego tocas 4 objetivos en la pantalla del coche. Hazlo con el coche parado.</string>
     <string name="calibration_not_connected">Conéctate al coche para calibrar su pantalla táctil.</string>
@@ -915,6 +909,12 @@
     <string name="calibration_car_target">Toca el centro del objetivo %1$d</string>
     <string name="calibration_car_target_retry">Toca de nuevo el objetivo %1$d</string>
     <string name="calibration_car_verify">Toca el objetivo verde para conservar esta calibración (%1$d s)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="car_split_pick_app">Elegir segunda app</string>
+    <string name="car_split_swap">Intercambiar paneles</string>
+    <string name="app_label_android_auto_format">%1$s (AA)</string>
+    <string name="app_badge_android_auto">Interfaz Android Auto</string>
+    <string name="notif_assistant_no_car_screen">%1$s no tiene pantalla de coche: se abrió en el teléfono</string>
     <string name="standalone_need_privilege_car">Concede permiso a Shizuku, Root o ADB inalámbrico local en AAMaKer en el teléfono para abrir esta aplicación en la pantalla del coche.</string>
     <string name="standalone_show_all_title">Mostrar automáticamente todas las apps del teléfono</string>
     <string name="standalone_show_all_subtitle">Muestra todas las aplicaciones instaladas en el teléfono sin tener que elegirlas una por una.</string>

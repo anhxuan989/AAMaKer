@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Cho phép bạn dùng màn hình điện thoại từ xe: CAR OS lặp lại các lần chạm trên màn hình xe sang điện thoại, và kiểm tra ứng dụng nào đang hiển thị để màn hình điện thoại tạm dừng khi lái xe, trừ khi đó là ứng dụng điều hướng. CAR OS không đọc gì khác.</string>
     <string name="mirror_locked_placeholder">Màn hình điện thoại tạm dừng khi điện thoại đang khóa. Mở khóa điện thoại để hiển thị.</string>
     <string name="mirror_driving_no_accessibility">Màn hình điện thoại tạm dừng khi đang lái xe. Để hiển thị ứng dụng điều hướng khi lái xe, hãy bật CAR OS trong cài đặt trợ năng của điện thoại: điều này giúp CAR OS biết ứng dụng nào đang mở.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">Màn hình điện thoại cần quyền ghi màn hình của Android. Trên điện thoại, mở cài đặt Âm thanh xe hơi của CAR OS, nhấn Quyền ghi màn hình và chọn Toàn bộ màn hình.</string>
     <string name="mirror_capture_failed">Android đã từ chối chia sẻ màn hình điện thoại. Trên điện thoại, nhấn lại Quyền ghi màn hình trong cài đặt Âm thanh xe hơi của CAR OS và chọn Toàn bộ màn hình.</string>
     <string name="mirror_need_accessibility">Để dùng điện thoại từ xe, hãy bật CAR OS trong cài đặt trợ năng của điện thoại.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Quay lại</string>
     <string name="common_up">Lên</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Không có mục nào</string>
     <string name="common_unsupported_screen">Màn hình này chưa được hỗ trợ</string>
     <string name="common_loading">Đang tải</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Màn hình xe</string>
     <string name="setup_page_car_screen_subtitle">Màu sắc, vị trí thanh, màn hình điện thoại</string>
@@ -61,8 +59,6 @@
     <string name="setup_hint_wireless_compat">Đầu đĩa tích hợp và bộ chuyển đổi không dây gắn thêm (cắm vào cổng USB của xe) cần điện thoại trả lời theo thứ tự khác nhau. Tự động dùng thứ tự chuẩn, hoặc thứ tự bộ chuyển đổi cho xe lần trước đã kết nối theo cách đó. Chọn Bộ chuyển đổi nếu bộ chuyển đổi không dây của bạn không kết nối được; Tích hợp đưa mọi xe về thứ tự chuẩn.</string>
     <string name="setup_toggle_resume_music_title">Tiếp tục nhạc</string>
     <string name="setup_toggle_resume_music_subtitle">Bật lại ứng dụng nhạc vừa phát khi xe kết nối</string>
-    <string name="setup_toggle_stop_audio_disconnect_title">Tự động tắt/dừng ứng dụng âm thanh khi ngắt kết nối xe</string>
-    <string name="setup_toggle_stop_audio_disconnect_subtitle">Tự động dừng hoặc tắt mọi ứng dụng đang phát nhạc, video, âm thanh ngay khi ngắt kết nối xe để không phát tiếp trên điện thoại</string>
     <string name="setup_toggle_calls_speaker_title">Gọi điện qua loa ngoài của điện thoại</string>
     <string name="setup_toggle_calls_speaker_subtitle">Khi kết nối với xe, cuộc gọi sẽ dùng loa ngoài và micrô của điện thoại thay cho hệ thống rảnh tay của xe. Dành cho bộ chuyển đổi không dây hoặc đầu đĩa có micrô không hoạt động. Có hiệu lực từ lần kết nối tiếp theo.</string>
     <string name="setup_bt_address_label">Địa chỉ Bluetooth điện thoại (không bắt buộc)</string>
@@ -111,10 +107,6 @@
     <string name="setup_toggle_split_screen_subtitle">Dùng song song 2 ứng dụng qua nút Chia màn hình trên thanh Dock hoặc nhấn giữ biểu tượng ứng dụng</string>
     <string name="car_split_close">Đóng chia đôi màn hình</string>
     <string name="car_split_open_beside">Mở song song bên cạnh ứng dụng hiện tại</string>
-    <string name="car_split_pick_app">Chọn ứng dụng thứ 2</string>
-    <string name="car_split_swap">Đổi vị trí 2 khung</string>
-    <string name="app_label_android_auto_format">%1$s (AA)</string>
-    <string name="app_badge_android_auto">Giao diện Android Auto</string>
     <string name="setup_choice_text_size">Cỡ chữ</string>
     <string name="setup_choice_control_size">Cỡ nút điều khiển</string>
     <string name="setup_choice_size_default">Mặc định</string>
@@ -191,6 +183,28 @@
     <string name="setup_car_action_open_media">Mở ứng dụng đa phương tiện</string>
     <string name="setup_car_action_open_phone">Mở ứng dụng Điện thoại</string>
     <string name="setup_car_action_nothing">Không làm gì</string>
+    <string name="setup_car_key_up">Lên</string>
+    <string name="setup_car_key_down">Xuống</string>
+    <string name="setup_car_key_left">Trái</string>
+    <string name="setup_car_key_right">Phải</string>
+    <string name="setup_car_key_select">Chọn (nhấn núm xoay)</string>
+    <string name="setup_car_key_back">Quay lại</string>
+    <string name="setup_car_key_home">Màn hình chính</string>
+    <string name="setup_car_key_menu">Menu</string>
+    <string name="setup_car_key_search">Tìm kiếm / giọng nói</string>
+    <string name="setup_car_key_call">Gọi</string>
+    <string name="setup_car_key_end_call">Kết thúc cuộc gọi</string>
+    <string name="setup_car_key_play_pause">Phát/tạm dừng</string>
+    <string name="setup_car_key_next">Tiếp theo</string>
+    <string name="setup_car_key_previous">Trước đó</string>
+    <string name="setup_car_key_volume_up">Tăng âm lượng</string>
+    <string name="setup_car_key_volume_down">Giảm âm lượng</string>
+    <string name="setup_car_key_mute">Tắt tiếng</string>
+    <string name="setup_car_key_media">Đa phương tiện</string>
+    <string name="setup_car_key_navigation">Dẫn đường</string>
+    <string name="setup_car_key_radio">Radio</string>
+    <string name="setup_car_key_tel">Điện thoại</string>
+    <string name="setup_car_key_button">Nút %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Không liên kết với Google. Android Auto là thương hiệu của Google LLC.</string>
     <string name="setup_choice_style">Kiểu</string>
     <string name="setup_choice_theme">Giao diện</string>
@@ -215,7 +229,6 @@
     <string name="setup_switch_passenger">Chế độ hành khách: không có hạn chế khi lái xe (người lái không được dùng màn hình)</string>
     <string name="setup_switch_message_notifications">Thông báo tin nhắn</string>
     <string name="setup_switch_audio_next_connection">Âm thanh điện thoại trên xe (lần kết nối tiếp theo)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Chứng chỉ điện thoại</string>
     <string name="cert_hint">Đầu đĩa kiểm tra chứng chỉ của điện thoại. Đầu đĩa mã nguồn mở chấp nhận chứng chỉ được tạo tự động; xe dùng phần mềm đầu đĩa của Google chỉ chấp nhận chứng chỉ do Google cấp, mà CAR OS không thể kèm theo. Bạn có thể nhập chứng chỉ mà bạn có quyền sử dụng (chứng chỉ PEM + khóa PKCS#8, hoặc PKCS#12). Bạn cũng có thể tải xuống chứng chỉ từ ứng dụng Android Auto mới nhất (github.com/iscle/android-auto-certificates).</string>
@@ -235,7 +248,6 @@
     <string name="cert_p12_dialog_title">Mật khẩu PKCS#12</string>
     <string name="cert_action_import_confirm">Nhập</string>
     <string name="cert_imported_fallback">đã nhập</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Máy chủ đầu đĩa</string>
     <string name="huserver_toggle_subtitle">Giống chế độ nhà phát triển của Android Auto, dùng cho đầu đĩa desktop, DHU, openauto, Headunit Revived. Chỉ truy cập được qua adb: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -247,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">Cũng cung cấp "Màn hình điện thoại" cho bất kỳ ai kết nối vào đây. Rủi ro: họ có thể thấy màn hình điện thoại và chạm vào nó, vì vậy hãy để tắt trừ khi bạn tin tưởng đầu đĩa này.</string>
     <string name="huserver_toggle_localhost_title">Cho phép localhost (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Chấp nhận kết nối từ một ứng dụng kiểu Android Auto trong trình duyệt trên điện thoại này, dùng cho xe không có Android Auto (ví dụ: Tesla). Bất kỳ ứng dụng nào trên điện thoại cũng có thể kết nối, vì vậy hãy để tắt trừ khi bạn dùng một ứng dụng như vậy.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Tin nhắn</string>
     <string name="msg_page_subtitle">Thông báo nổi và đọc to</string>
@@ -267,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Tự động trả lời</string>
     <string name="msg_toggle_autoreply_subtitle">Tự động trả lời người gửi tin, một lần cho mỗi cuộc trò chuyện trong mỗi chuyến đi (không áp dụng cho nhóm)</string>
     <string name="msg_autoreply_field_label">Trả lời</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Âm thanh xe hơi</string>
     <string name="audio_page_subtitle">Cách âm thanh điện thoại truyền đến xe</string>
@@ -296,7 +306,6 @@
     <string name="audio_car_mic_ready">Đã sẵn sàng: bật hoặc tắt có hiệu lực ngay, kể cả khi đang kết nối.</string>
     <string name="audio_car_mic_needs_android10">Cần Android 10 hoặc mới hơn.</string>
     <string name="audio_car_mic_needs_shizuku">Cần Shizuku đang chạy và đã cấp quyền cho CAR OS (xem phương thức Shizuku ở trên).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Màn hình điện thoại</string>
     <string name="phone_toggle_enable_title">Màn hình điện thoại trên xe</string>
@@ -305,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Bật CAR OS trong Trợ năng. Ứng dụng cài từ bên ngoài có thể cần bật "Cho phép cài đặt bị hạn chế" trong thông tin ứng dụng CAR OS trước</string>
     <string name="phone_hint_touch_capture">Hình ảnh sử dụng quyền ghi màn hình (trang Âm thanh xe hơi, chọn Toàn bộ màn hình).</string>
     <string name="phone_app_row_subtitle">Màn hình riêng của điện thoại, dùng cho các ứng dụng mà CAR OS không thể hiển thị</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Trợ lý giọng nói</string>
     <string name="assistant_page_subtitle">Nút trợ lý giọng nói mở ứng dụng nào</string>
@@ -317,7 +325,6 @@
     <string name="assistant_hint">Nút giọng nói trên vô lăng và micro trên thanh công cụ sẽ mở trợ lý này. Các trợ lý có ứng dụng dành cho xe, như Lapin, hoạt động tốt nhất.</string>
     <string name="assistant_car_screen_toggle_title">Mở trợ lý không có ứng dụng xe trên màn hình xe</string>
     <string name="assistant_car_screen_toggle_subtitle">Khi đã đỗ xe, hiển thị giao diện giọng nói của trợ lý trên màn hình xe thay vì trên điện thoại. Khi đang lái xe, trợ lý mở trên điện thoại, trừ khi chế độ hành khách đang bật. Cần root hoặc Shizuku.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Kết nối xe</string>
     <string name="notif_action_stop">Dừng</string>
@@ -372,7 +379,6 @@
     <string name="notif_navigation_no_app_text">Không có ứng dụng điều hướng trên xe</string>
     <string name="notif_assistant_title">Trợ lý</string>
     <string name="notif_assistant_choose_text">Chọn một trợ lý giọng nói trong cài đặt CAR OS trên điện thoại</string>
-    <string name="notif_assistant_no_car_screen">%1$s không có màn hình dành cho xe: đã mở trên điện thoại</string>
     <string name="notif_assistant_cant_open">Không thể mở %1$s. Hãy chọn trợ lý khác trong cài đặt CAR OS</string>
     <string name="notif_parked_only_title">Không khả dụng khi đang lái xe</string>
     <string name="notif_parked_only_text">Đỗ xe để dùng tính năng này</string>
@@ -381,11 +387,9 @@
     <string name="notif_clear_all">Xóa tất cả</string>
     <string name="notif_new_message_placeholder">Tin nhắn mới</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Ứng dụng</string>
     <string name="dash_menu_home">Trang chủ</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Không có ứng dụng điều hướng</string>
     <string name="nav_dashboard_where_to">Đi đâu?</string>
@@ -394,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s là ứng dụng điện thoại: bản đồ của nó mở toàn màn hình.</string>
     <string name="nav_guidance_on_phone">%1$s, trên điện thoại</string>
     <string name="nav_next_step_then">Tiếp theo</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Nhạc</string>
     <string name="media_nothing_playing">Không có gì đang phát</string>
@@ -419,7 +422,6 @@
     <string name="media_action_pause">Tạm dừng</string>
     <string name="media_action_play">Phát</string>
     <string name="media_queue_empty">Hàng chờ đang trống</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Cấp quyền truy cập thông báo cho CAR OS trên điện thoại để xem tin nhắn ở đây</string>
     <string name="msg_listener_not_ready">Chưa có gì để xem ở đây</string>
@@ -433,10 +435,8 @@
     <string name="msg_reply_hint">Tin nhắn gửi %1$s</string>
     <string name="msg_message_count_one">1 tin nhắn</string>
     <string name="msg_message_count_many">%1$d tin nhắn</string>
-
     <string name="assistant_mic_label">Trợ lý</string>
     <string name="assistant_listening">Đang nghe…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Gần đây</string>
     <string name="phone_tab_contacts">Danh bạ</string>
@@ -464,14 +464,11 @@
     <string name="dash_event_navigate">Dẫn đường</string>
     <string name="dash_latest_label">Mới nhất</string>
     <string name="cluster_arrival_time">Đến %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">Tìm kiếm chỉ khả dụng khi đã đỗ xe</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Ứng dụng trên màn hình xe (nâng cao)</string>
     <string name="standalone_section_warning">Đây không phải là ứng dụng Android Auto: CAR OS hiển thị màn hình điện thoại bình thường của chúng, mặc định chỉ khi đã đỗ xe, và cần root hoặc Shizuku. Sử dụng với rủi ro của riêng bạn.</string>
@@ -513,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Tốc độ, số và cảm biến trực tiếp từ xe</string>
     <string name="setup_page_about_title">Giới thiệu</string>
     <string name="setup_page_about_subtitle">CAR OS là gì, các liên kết của dự án và những ai đã giúp xây dựng nó</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Kết nối với xe để xem dữ liệu của xe.</string>
     <string name="car_data_section_car">Xe</string>
@@ -568,7 +564,6 @@
     <string name="car_data_app_label">Dữ liệu xe hơi</string>
     <string name="car_data_show_in_car_title">Hiện trên màn hình xe</string>
     <string name="car_data_show_in_car_subtitle">Thêm ứng dụng chẩn đoán trên xe cho dữ liệu trực tiếp này</string>
-
     <!-- about: the About page -->
     <string name="about_section_what_title">CAR OS là gì</string>
     <string name="about_text">CAR OS là một bản triển khai lại mã nguồn mở của phía điện thoại trong Android Auto: nó giao tiếp trực tiếp với đầu đĩa của xe bằng giao thức chiếu Android Auto, tự vẽ màn hình xe, và chạy các ứng dụng điều hướng, phương tiện và tin nhắn mà không cần Dịch vụ Google Play.</string>
@@ -585,7 +580,6 @@
     <string name="about_section_oss_title">Thành phần mã nguồn mở</string>
     <string name="about_oss_libraries_title">Thư viện</string>
     <string name="about_oss_protocol_title">Định nghĩa giao thức</string>
-
     <string name="obd_adapter_title">Đọc bộ chuyển đổi OBD2</string>
     <string name="obd_adapter_subtitle">Bộ chuyển đổi ELM327 ghép nối qua Bluetooth, được đọc khi xe đang kết nối: dữ liệu động cơ mà xe không gửi cho CAR OS. Chỉ đọc: CAR OS không bao giờ ghi vào xe.</string>
     <string name="obd_simulated_title">Bộ chuyển đổi OBD2 mô phỏng (gỡ lỗi)</string>
@@ -612,7 +606,7 @@
     <string name="vehicles_import">Nhập file…</string>
     <string name="vehicles_template">Ghi tệp mẫu</string>
     <string name="vehicles_builtin_fixes_title">Bản sửa lỗi xe tích hợp</string>
-    <string name="vehicles_builtin_fixes_subtitle">Các bản sửa lỗi CAR OS cung cấp cho một số đầu xe cụ thể: không kết nối không dây ở nơi nó lỗi, kích thước video, giọng dẫn đường, xe điện, hình dạng điểm ảnh màn hình, tên mục Thoát. Tắt: mọi xe hoạt động như trước. Một quy tắc trong vehicles.json có thể bật chúng cho một xe (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Các bản sửa lỗi CAR OS cung cấp cho một số đầu xe cụ thể: không kết nối không dây ở nơi nó lỗi, kích thước video, giọng dẫn đường, xe điện, hình dạng điểm ảnh màn hình, tên mục Thoát, Wi-Fi đổi tên mỗi lần. Tắt: mọi xe hoạt động như trước. Một quy tắc trong vehicles.json có thể bật chúng cho một xe (builtInFixes).</string>
     <string name="quirks_section_title">Điểm đặc thù của xe</string>
     <string name="quirks_subtitle">Đây, là danh sách điểm đặc thù.</string>
     <string name="quirks_hint">Ghi đè điểm đặc thù trong vehicles.json cho một xe: đầu xe kết nối gần nhất. Tự động giữ nguyên những gì bản sửa lỗi xe tích hợp và vehicles.json của bạn quy định cho xe đó. Các xe khác không bị ảnh hưởng.</string>
@@ -639,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Tự động: kết nối không dây trừ khi bản sửa lỗi xe tích hợp hoặc vehicles.json của bạn cho biết đầu xe này không thể. Cho phép: vẫn kết nối không dây trong trường hợp đó. Chặn: không bao giờ kết nối không dây với xe này; các xe khác và công tắc Không dây không bị ảnh hưởng.</string>
     <string name="quirks_wireless_allow">Cho phép</string>
     <string name="quirks_wireless_block">Chặn</string>
+    <string name="quirks_changing_wifi_title">Tên Wi-Fi mới mỗi lần</string>
+    <string name="quirks_changing_wifi_subtitle">Dành cho màn hình gắn thêm có Wi-Fi mang tên mới ở mỗi lần kết nối (carplay_wifi_…). Bật: đợi đến khi điện thoại thấy mạng đó rồi mới yêu cầu Android kết nối, và tiếp tục thử lại khoảng ba phút khi màn hình vẫn kết nối qua Bluetooth. Tắt: như với mọi xe.</string>
     <string name="quirks_force_electric_title">Buộc là xe điện</string>
     <string name="quirks_force_electric_subtitle">Bật: báo cho ứng dụng rằng xe là xe điện ngay cả khi xe không báo loại nhiên liệu hoặc báo loại không xác định. Tắt: dùng những gì xe báo cáo.</string>
     <string name="quirks_exit_to_car_title">Mục Quay lại màn hình xe</string>
@@ -729,9 +725,7 @@
     <string name="carapp_error_stopped">%1$s đã dừng</string>
     <string name="carapp_error_google_only">%1$s chỉ chấp nhận Android Auto của Google. Cần cho phép CAR OS (xem danh sách ứng dụng trên điện thoại).</string>
     <string name="carapp_error_cant_start">%1$s không thể khởi động: %2$s</string>
-
     <string name="dash_card_home">Nhà</string>
-
     <!-- home: smart-home actions and tiles (phone page, car card and app) -->
     <string name="home_app_label">Nhà</string>
     <string name="home_page_title">Hành động Nhà</string>
@@ -872,7 +866,6 @@
     <string name="aa_confirm_title">Tắt Android Auto?</string>
     <string name="aa_confirm_text">CAR OS tắt Android Auto của Google cho người dùng này qua Shizuku (pm disable-user). Nó dừng chạy, biến mất khỏi danh sách ứng dụng và không còn phản hồi khi xe kết nối, vì vậy xe luôn đến với CAR OS.\n\nKhông có gì bị gỡ cài đặt và dữ liệu của nó vẫn được giữ lại. Các xe, ứng dụng hoặc tính năng cần Android Auto của Google sẽ không hoạt động cho đến khi bạn bật lại bằng nút ở đây.</string>
     <string name="aa_confirm_action">Tắt</string>
-
     <string name="setup_section_companion">Không dây một lần nhấn</string>
     <string name="setup_companion_hint">Liên kết một xe mà bạn đã từng kết nối không dây: Android sẽ khởi động CAR OS khi Bluetooth của xe đó kết nối, ngay cả khi điện thoại đang ở trong túi. Android sẽ hỏi bạn xác nhận một lần cho mỗi xe.</string>
     <string name="setup_companion_empty">Kết nối không dây với một xe một lần, rồi trở lại đây để liên kết nó.</string>
@@ -880,10 +873,8 @@
     <string name="setup_action_associate">Liên kết</string>
     <string name="setup_toggle_companion_shizuku_title">Chấp thuận Wi-Fi của xe bằng Shizuku</string>
     <string name="setup_toggle_companion_shizuku_subtitle">Với các xe đã liên kết, Shizuku trả lời câu hỏi \"kết nối với thiết bị\" của Android, nên câu hỏi đó không xuất hiện lại. Mạng của xe vẫn luôn là mạng riêng của CAR OS, không bao giờ là kết nối internet của điện thoại. Cần Shizuku đang chạy và cho phép CAR OS.</string>
-
     <string name="setup_toggle_auto_pair_title">Tự động ghép đôi Bluetooth của xe</string>
     <string name="setup_toggle_auto_pair_subtitle">Đối với các cuộc gọi: khi một xe mà điện thoại chưa ghép đôi yêu cầu ghép đôi qua Android Auto, CAR OS sẽ ghép đôi với xe đó qua Shizuku thay cho hộp thoại của Android, nếu mã khớp với mã xe đã gửi. Không bao giờ ghép với thiết bị khác. Cần Shizuku đang chạy và cho phép CAR OS.</string>
-
     <string name="calibration_title">Hiệu chỉnh màn hình cảm ứng</string>
     <string name="calibration_intro">Nếu các lần chạm rơi sai chỗ trên màn hình xe, hãy đo màn hình cảm ứng của xe này: bạn đặt vùng hiển thị từ điện thoại, rồi chạm vào 4 mục tiêu trên màn hình xe. Hãy làm khi xe đang đỗ.</string>
     <string name="calibration_not_connected">Kết nối với xe để hiệu chỉnh màn hình cảm ứng của xe.</string>
@@ -917,6 +908,14 @@
     <string name="calibration_car_target">Chạm vào tâm của mục tiêu %1$d</string>
     <string name="calibration_car_target_retry">Chạm lại mục tiêu %1$d</string>
     <string name="calibration_car_verify">Chạm vào mục tiêu màu xanh để giữ bản hiệu chỉnh này (%1$d giây)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="setup_toggle_stop_audio_disconnect_title">Tự động tắt/dừng ứng dụng âm thanh khi ngắt kết nối xe</string>
+    <string name="setup_toggle_stop_audio_disconnect_subtitle">Tự động dừng hoặc tắt mọi ứng dụng đang phát nhạc, video, âm thanh ngay khi ngắt kết nối xe để không phát tiếp trên điện thoại</string>
+    <string name="car_split_pick_app">Chọn ứng dụng thứ 2</string>
+    <string name="car_split_swap">Đổi vị trí 2 khung</string>
+    <string name="app_label_android_auto_format">%1$s (AA)</string>
+    <string name="app_badge_android_auto">Giao diện Android Auto</string>
+    <string name="notif_assistant_no_car_screen">%1$s không có màn hình dành cho xe: đã mở trên điện thoại</string>
     <string name="standalone_need_privilege_car">Hãy cấp quyền Shizuku, Root hoặc kết nối Local Wireless ADB trên điện thoại trong AAMaKer để mở ứng dụng điện thoại này trên màn hình xe.</string>
     <string name="standalone_show_all_title">Tự động hiển thị toàn bộ ứng dụng điện thoại</string>
     <string name="standalone_show_all_subtitle">Tự động đưa mọi ứng dụng trên điện thoại lên Launcher của xe mà không cần chọn thủ công từng ứng dụng.</string>

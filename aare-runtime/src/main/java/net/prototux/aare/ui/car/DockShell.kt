@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.prototux.aare.ui.theme.carBackdrop
@@ -86,9 +87,9 @@ internal fun DockShell(
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().carBackdrop()) {
         BoxWithConstraints(Modifier.fillMaxSize().then(modifier)) {
             val content: @Composable (Modifier) -> Unit = { modifier ->
-                Box(modifier) {
+                Box(modifier.rotaryArea()) {
                     when (state.screen) {
-                        CarScreen.Dashboard -> Dashboard(state, actions, navMap, Modifier.fillMaxSize().padding(12.dp))
+                        CarScreen.Dashboard -> Dashboard(state, actions, navMap, Modifier.fillMaxSize(), 6.dp)
                         CarScreen.Launcher -> Home(state, actions)
                         is CarScreen.App -> AppWorkspace(
                             state = state,
@@ -101,7 +102,15 @@ internal fun DockShell(
                     floatingBubbleContent(Modifier.fillMaxSize())
                 }
             }
-            if (maxHeight > maxWidth) {
+            val portrait = maxHeight > maxWidth
+            if (state.barHideable) {
+                // The dock hidden behind its button (a setting): the content takes the whole screen.
+                content(Modifier.fillMaxSize())
+                val side = when { portrait -> Alignment.BottomCenter; state.driverOnRight -> Alignment.CenterEnd; else -> Alignment.CenterStart }
+                HiddenBar(state, actions, DpSize(maxWidth, maxHeight), barButtonDefaultX(portrait, state.driverOnRight), side) {
+                    Dock(state, actions, horizontal = portrait)
+                }
+            } else if (portrait) {
                 // Portrait screens: the dock along the bottom, as in CarPlay on tall screens.
                 Column(Modifier.fillMaxSize()) {
                     content(Modifier.weight(1f).fillMaxWidth())
@@ -114,6 +123,7 @@ internal fun DockShell(
                     if (state.driverOnRight) Dock(state, actions)
                 }
             }
+            OverMap { DashLayoutPicker(state, actions) }
             overlay(Modifier.align(Alignment.BottomCenter))
             OverMap { NoticeOverlay(state, actions, Modifier.align(Alignment.TopCenter)) }
             CallOverlay(state, actions, Modifier.align(Alignment.TopCenter))
@@ -185,17 +195,22 @@ private fun Dock(state: CarUiState, actions: CarActions, horizontal: Boolean = f
         }
     }
     // Merged Home & App List button:
-    // - On Home (Dashboard): shows App List button -> opens Launcher
+    // - On Home (Dashboard): shows App List button -> opens Launcher; long-press opens layout picker when saved layouts exist
     // - On App List (Launcher) or inside an App: shows Home button -> returns to Home (Dashboard); long-press inside an App opens App List directly
     val homeOrAppsButton: @Composable () -> Unit = {
         val onHome = state.screen == CarScreen.Dashboard
         val shape = LocalCarTheme.current.appIcon
+        val longClickAction: (() -> Unit)? = when {
+            state.screen is CarScreen.App -> ({ actions.openLauncher() })
+            state.canPickDashLayout() -> ({ state.openLayoutPicker(actions) })
+            else -> null
+        }
         Box(
             Modifier.size(ctrlSize).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
                 .carClickable(
                     shape = shape,
-                    onLongClick = if (state.screen is CarScreen.App) ({ actions.openLauncher() }) else null,
-                    onLongClickLabel = stringResource(R.string.dash_menu_apps),
+                    onLongClick = longClickAction,
+                    onLongClickLabel = if (state.screen is CarScreen.App) stringResource(R.string.dash_menu_apps) else null,
                 ) {
                     if (onHome) actions.openLauncher() else actions.goHome()
                 },
@@ -229,7 +244,8 @@ private fun Dock(state: CarUiState, actions: CarActions, horizontal: Boolean = f
     }
     if (horizontal) {
         Row(
-            Modifier.fillMaxWidth().height(92.dp).carBackdrop().background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 12.dp),
+            // carBackdrop: a glass theme's dock is transparent, over its night backdrop (the dock is always night).
+            Modifier.fillMaxWidth().height(92.dp).carBackdrop().background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 12.dp).rotaryArea(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) { if (state.chrome.clock) Clock(); PhoneStatusIcons(state.chrome) }
@@ -245,7 +261,7 @@ private fun Dock(state: CarUiState, actions: CarActions, horizontal: Boolean = f
         return@CarTheme
     }
     Column(
-        Modifier.fillMaxHeight().width(92.dp).carBackdrop().background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(vertical = 10.dp),
+        Modifier.fillMaxHeight().width(92.dp).carBackdrop().background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(vertical = 10.dp).rotaryArea(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (state.chrome.clock) Clock()

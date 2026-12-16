@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Antaa käyttää puhelimen näyttöä autosta: CAR OS toistaa puhelimessa auton näytöllä tehdyt kosketukset ja tarkistaa, mikä sovellus on edessä, jotta puhelimen näyttö pysyy keskeytettynä ajon aikana, ellei se näytä navigointisovellusta. CAR OS ei lue mitään muuta.</string>
     <string name="mirror_locked_placeholder">Puhelimen näyttö on keskeytetty, kun puhelin on lukittu. Avaa puhelimen lukitus näyttääksesi sen.</string>
     <string name="mirror_driving_no_accessibility">Puhelimen näyttö on keskeytetty ajon aikana. Jos haluat näyttää navigointisovelluksia ajon aikana, ota CAR OS käyttöön puhelimen esteettömyysasetuksissa: se kertoo CAR OSlle, mikä sovellus on avoinna.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">Puhelimen näyttö tarvitsee Androidin näytön kaappausluvan. Avaa puhelimessa CAR OS:n Auton äänet -asetukset, napauta Näytön kaappauslupa ja valitse Koko näyttö.</string>
     <string name="mirror_capture_failed">Android kieltäytyi jakamasta puhelimen näyttöä. Napauta puhelimessa uudelleen Näytön kaappauslupa CAR OS:n Auton äänet -asetuksissa ja valitse Koko näyttö.</string>
     <string name="mirror_need_accessibility">Jos haluat käyttää puhelinta autosta, ota CAR OS käyttöön puhelimen esteettömyysasetuksissa.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Takaisin</string>
     <string name="common_up">Ylös</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Ei kohteita</string>
     <string name="common_unsupported_screen">Tätä näyttöä ei vielä tueta</string>
     <string name="common_loading">Latautuu</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Auton näyttö</string>
     <string name="setup_page_car_screen_subtitle">Värit, palkin sijainti, puhelimen näyttö</string>
@@ -185,6 +183,28 @@
     <string name="setup_car_action_open_media">Avaa mediasovellus</string>
     <string name="setup_car_action_open_phone">Avaa puhelinsovellus</string>
     <string name="setup_car_action_nothing">Ei mitään</string>
+    <string name="setup_car_key_up">Ylös</string>
+    <string name="setup_car_key_down">Alas</string>
+    <string name="setup_car_key_left">Vasemmalle</string>
+    <string name="setup_car_key_right">Oikealle</string>
+    <string name="setup_car_key_select">Valitse (painallus)</string>
+    <string name="setup_car_key_back">Takaisin</string>
+    <string name="setup_car_key_home">Koti</string>
+    <string name="setup_car_key_menu">Valikko</string>
+    <string name="setup_car_key_search">Haku / ääni</string>
+    <string name="setup_car_key_call">Soita</string>
+    <string name="setup_car_key_end_call">Lopeta puhelu</string>
+    <string name="setup_car_key_play_pause">Toista/tauko</string>
+    <string name="setup_car_key_next">Seuraava</string>
+    <string name="setup_car_key_previous">Edellinen</string>
+    <string name="setup_car_key_volume_up">Äänenvoimakkuus +</string>
+    <string name="setup_car_key_volume_down">Äänenvoimakkuus −</string>
+    <string name="setup_car_key_mute">Mykistä</string>
+    <string name="setup_car_key_media">Media</string>
+    <string name="setup_car_key_navigation">Navigointi</string>
+    <string name="setup_car_key_radio">Radio</string>
+    <string name="setup_car_key_tel">Puhelin</string>
+    <string name="setup_car_key_button">Painike %d</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Ei liity Googleen. Android Auto on Google LLC:n tavaramerkki.</string>
     <string name="setup_choice_style">Tyyli</string>
     <string name="setup_choice_theme">Teema</string>
@@ -209,7 +229,6 @@
     <string name="setup_switch_passenger">Matkustajatila: ei ajorajoituksia (kuljettaja ei saa käyttää näyttöä)</string>
     <string name="setup_switch_message_notifications">Viesti-ilmoitukset</string>
     <string name="setup_switch_audio_next_connection">Puhelimen äänet autossa (seuraava yhteys)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Puhelimen varmenteet</string>
     <string name="cert_hint">Soittolaitteet tarkistavat puhelimen varmenteen. Avoimen lähdekoodin soittolaitteet hyväksyvät luodun varmenteen; Googlen soittolaiteohjelmistoa käyttävät autot hyväksyvät vain Googlen myöntämän varmenteen, jota CAR OS ei voi sisällyttää. Voit tuoda sellaisen, jonka käyttöön sinulla on oikeus (PEM-varmenne + PKCS#8-avain, tai PKCS#12). Voit myös ladata uusimman Android Auto -sovelluksen varmenteen (github.com/iscle/android-auto-certificates).</string>
@@ -229,7 +248,6 @@
     <string name="cert_p12_dialog_title">PKCS#12-salasana</string>
     <string name="cert_action_import_confirm">Tuo</string>
     <string name="cert_imported_fallback">tuotu</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Soittolaitteen palvelin</string>
     <string name="huserver_toggle_subtitle">Kuten Android Auton kehittäjätila, pöytäkoneen soittolaitteelle, DHU, openauto, Headunit Revived. Käytettävissä vain adb:n kautta: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -241,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">Tarjoa "Puhelimen näyttö" myös kaikille, jotka yhdistävät tähän. Riskialtista: he näkevät puhelimen näytön ja voivat napauttaa sitä, jätä siis pois päältä, jos et luota soittolaitteeseen.</string>
     <string name="huserver_toggle_localhost_title">Salli localhost (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Hyväksy yhteys tämän puhelimen Android Auto -selainsovellukselta, autoille, joissa ei ole Android Autoa (esim. Tesla). Mikä tahansa puhelimen sovellus voisi yhdistää, jätä siis pois päältä, ellet käytä sellaista.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Viestit</string>
     <string name="msg_page_subtitle">Ilmoitusbannerit ja ääneen lukeminen</string>
@@ -261,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Automaattinen vastaus</string>
     <string name="msg_toggle_autoreply_subtitle">Vastaa kirjoittaville kerran keskustelua kohden ajomatkalla (ei ryhmille)</string>
     <string name="msg_autoreply_field_label">Vastaus</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Auton äänet</string>
     <string name="audio_page_subtitle">Miten puhelimen ääni kuuluu autossa</string>
@@ -290,7 +306,6 @@
     <string name="audio_car_mic_ready">Valmis: päälle tai pois kytkeminen tulee voimaan heti, myös yhteyden aikana.</string>
     <string name="audio_car_mic_needs_android10">Vaatii Android 10:n tai uudemman.</string>
     <string name="audio_car_mic_needs_shizuku">Vaatii Shizukun käynnissä ja CAR OSlle sallittuna (katso Shizuku-menetelmä yllä).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Puhelimen näyttö</string>
     <string name="phone_toggle_enable_title">Puhelimen näyttö autossa</string>
@@ -299,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Ota CAR OS käyttöön Esteettömyydessä. Sovelluksille, joita ei ole asennettu kaupasta, voidaan ensin tarvita "Salli rajoitetut asetukset" CAR OS:n sovellustiedoissa</string>
     <string name="phone_hint_touch_capture">Kuva käyttää näytön kaappauslupaa (Auton äänet -sivu, valitse Koko näyttö).</string>
     <string name="phone_app_row_subtitle">Puhelimen oma näyttö, sovelluksille, joita CAR OS ei voi isännöidä</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Ääniavustaja</string>
     <string name="assistant_page_subtitle">Mitä äänipainike avaa</string>
@@ -311,7 +325,6 @@
     <string name="assistant_hint">Ohjauspyörän äänipainike ja listan mikrofoni avaavat tämän avustajan. Parhaiten toimivat avustajat, joilla on autosovellus, kuten Lapin.</string>
     <string name="assistant_car_screen_toggle_title">Avaa avustajat, joilla ei ole autosovellusta, auton näytöllä</string>
     <string name="assistant_car_screen_toggle_subtitle">Pysäköitynä näyttää avustajan puhekäyttöliittymän auton näytöllä puhelimen sijaan. Ajon aikana se avautuu puhelimessa, ellei matkustajatila ole päällä. Vaatii root- tai Shizuku-oikeudet.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Autoyhteys</string>
     <string name="notif_action_stop">Pysäytä</string>
@@ -366,7 +379,6 @@
     <string name="notif_navigation_no_app_text">Autossa ei ole navigointisovellusta</string>
     <string name="notif_assistant_title">Avustaja</string>
     <string name="notif_assistant_choose_text">Valitse ääniavustaja CAR OS:n asetuksista puhelimessa</string>
-    <string name="notif_assistant_no_car_screen">%1$s ei ole auton näyttöä: se avautui puhelimessa</string>
     <string name="notif_assistant_cant_open">%1$s ei voi avata. Valitse toinen avustaja CAR OS:n asetuksista</string>
     <string name="notif_parked_only_title">Ei käytettävissä ajon aikana</string>
     <string name="notif_parked_only_text">Pysäköi käyttääksesi tätä</string>
@@ -375,11 +387,9 @@
     <string name="notif_clear_all">Tyhjennä kaikki</string>
     <string name="notif_new_message_placeholder">Uusi viesti</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Sovellukset</string>
     <string name="dash_menu_home">Koti</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Ei navigointisovellusta</string>
     <string name="nav_dashboard_where_to">Minne?</string>
@@ -388,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">%1$s on puhelinsovellus: sen kartta avautuu koko näytölle.</string>
     <string name="nav_guidance_on_phone">%1$s, puhelimessa</string>
     <string name="nav_next_step_then">Sitten</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Musiikki</string>
     <string name="media_nothing_playing">Ei toistoa</string>
@@ -413,7 +422,6 @@
     <string name="media_action_pause">Keskeytä</string>
     <string name="media_action_play">Toista</string>
     <string name="media_queue_empty">Jono on tyhjä</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Anna CAR OSlle ilmoitusten käyttöoikeus puhelimessa, jotta näet viestit tässä</string>
     <string name="msg_listener_not_ready">Ei vielä mitään näytettävää</string>
@@ -427,10 +435,8 @@
     <string name="msg_reply_hint">Viesti %1$s:lle</string>
     <string name="msg_message_count_one">1 viesti</string>
     <string name="msg_message_count_many">%1$d viestiä</string>
-
     <string name="assistant_mic_label">Avustaja</string>
     <string name="assistant_listening">Kuuntelee…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Viimeisimmät</string>
     <string name="phone_tab_contacts">Yhteystiedot</string>
@@ -458,14 +464,11 @@
     <string name="dash_event_navigate">Navigoi</string>
     <string name="dash_latest_label">Viimeisin</string>
     <string name="cluster_arrival_time">Saapuminen %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">Haku on käytettävissä pysäköitynä</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Sovellukset auton näytöllä (lisäasetukset)</string>
     <string name="standalone_section_warning">Nämä eivät ole Android Auto -sovelluksia: CAR OS näyttää niiden tavallisen puhelinnäytön, oletuksena vain pysäköitynä, ja vaatii root- tai Shizuku-oikeudet. Käytä omalla vastuullasi.</string>
@@ -507,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Nopeus, vaihde ja anturit suoraan autosta</string>
     <string name="setup_page_about_title">Tietoja</string>
     <string name="setup_page_about_subtitle">Mitä CAR OS on, projektin linkit ja ketkä auttoivat sen rakentamisessa</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Yhdistä autoon nähdäksesi sen tiedot.</string>
     <string name="car_data_section_car">Auto</string>
@@ -562,7 +564,6 @@
     <string name="car_data_app_label">Auton tiedot</string>
     <string name="car_data_show_in_car_title">Näytä auton näytöllä</string>
     <string name="car_data_show_in_car_subtitle">Lisää autoon diagnostiikkasovellus näitä reaaliaikaisia tietoja varten</string>
-
     <!-- about: Tietoja-sivu -->
     <string name="about_section_what_title">Mitä CAR OS on</string>
     <string name="about_text">CAR OS on avoimen lähdekoodin uudelleentoteutus Android Auton puhelinpuolesta: se puhuu Android Auton projisointiprotokollaa suoraan auton soittolaitteen kanssa, piirtää auton näytön itse ja suorittaa navigointi-, media- ja viestisovelluksia tarvitsematta Google Play -palveluita.</string>
@@ -579,7 +580,6 @@
     <string name="about_section_oss_title">Avoimen lähdekoodin komponentit</string>
     <string name="about_oss_libraries_title">Kirjastot</string>
     <string name="about_oss_protocol_title">Protokollamääritykset</string>
-
     <string name="obd_adapter_title">Lue OBD2-sovitinta</string>
     <string name="obd_adapter_subtitle">Bluetoothilla yhdistetty ELM327-sovitin, jota luetaan auton ollessa yhdistettynä: moottoritietoja, joita auto ei lähetä CAR OSlle. Vain luku: CAR OS ei koskaan kirjoita autoon.</string>
     <string name="obd_simulated_title">Simuloitu OBD2-sovitin (vianetsintä)</string>
@@ -606,7 +606,7 @@
     <string name="vehicles_import">Tuo tiedosto…</string>
     <string name="vehicles_template">Kirjoita malli</string>
     <string name="vehicles_builtin_fixes_title">Sisäänrakennetut autokorjaukset</string>
-    <string name="vehicles_builtin_fixes_subtitle">CAR OSn mukana tulevat korjaukset tietyille keskusyksiköille: ei langatonta yhteyttä, jos se ei toimi, videon koko, navigoinnin ääni, sähköautot, näytön pikselien muoto, Poistu-kohdan nimi. Pois: jokainen auto toimii kuten ennen. vehicles.json-sääntö voi ottaa ne käyttöön yhdelle autolle (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">CAR OSn mukana tulevat korjaukset tietyille keskusyksiköille: ei langatonta yhteyttä, jos se ei toimi, videon koko, navigoinnin ääni, sähköautot, näytön pikselien muoto, Poistu-kohdan nimi, Wi-Fi, jonka nimi vaihtuu joka kerta. Pois: jokainen auto toimii kuten ennen. vehicles.json-sääntö voi ottaa ne käyttöön yhdelle autolle (builtInFixes).</string>
     <string name="quirks_section_title">Auton kummallisuudet</string>
     <string name="quirks_subtitle">Tämä, on kummallisuuksien lista.</string>
     <string name="quirks_hint">Korvaa vehicles.jsonin kummallisuudet yhdelle autolle: viimeksi yhdistetylle keskusyksikölle. Automaattinen säilyttää sen, mitä sisäänrakennetut autokorjaukset ja vehicles.json-tiedostosi siitä sanovat. Muut autot eivät vaikutu.</string>
@@ -633,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automaattinen: yhdistää langattomasti, paitsi jos sisäänrakennetut autokorjaukset tai vehicles.json-tiedostosi sanovat, ettei tämä keskusyksikkö pysty siihen. Salli: yhdistää langattomasti silloinkin. Estä: ei koskaan yhdistä langattomasti tähän autoon; muut autot ja Langaton-kytkin eivät vaikutu.</string>
     <string name="quirks_wireless_allow">Salli</string>
     <string name="quirks_wireless_block">Estä</string>
+    <string name="quirks_changing_wifi_title">Uusi Wi-Fi-nimi joka kerta</string>
+    <string name="quirks_changing_wifi_subtitle">Jälkiasennusnäytöille, joiden Wi-Fi saa uuden nimen jokaisella yhteydellä (carplay_wifi_…). Päällä: odottaa, kunnes puhelin näkee verkon, ennen kuin pyytää Androidia liittymään siihen, ja yrittää uudelleen noin kolmen minuutin ajan, kun näyttö pysyy yhdistettynä Bluetoothilla. Pois: kuten minkä tahansa auton kanssa.</string>
     <string name="quirks_force_electric_title">Pakota sähköautoksi</string>
     <string name="quirks_force_electric_subtitle">Päällä: kertoo sovelluksille, että auto on sähköauto, vaikka se ei ilmoittaisi polttoainetyyppiä tai ilmoittaisi tuntemattoman. Pois: käyttää sitä, mitä auto ilmoittaa.</string>
     <string name="quirks_exit_to_car_title">Kohta Poistu autoon</string>
@@ -724,7 +726,6 @@
     <string name="carapp_error_google_only">%1$s hyväksyy vain Googlen Android Auton. Sen täytyy sallia CAR OS (katso sovellusluettelo puhelimesta).</string>
     <string name="carapp_error_cant_start">%1$s ei voinut käynnistyä: %2$s</string>
     <string name="dash_card_home">Koti</string>
-
     <!-- home: älykodin toiminnot ja laatat (puhelinsivu, autokortti ja sovellus) -->
     <string name="home_app_label">Koti</string>
     <string name="home_page_title">Kotitoiminnot</string>
@@ -866,7 +867,6 @@
     <string name="aa_confirm_title">Poistetaanko Android Auto käytöstä?</string>
     <string name="aa_confirm_text">CAR OS poistaa Googlen Android Auton käytöstä tälle käyttäjälle Shizukun kautta (pm disable-user). Se lakkaa toimimasta, katoaa sovellusluettelosta eikä vastaa enää, kun auto yhdistetään, niin auto tulee aina CAR OSlle.\n\nMitään ei poisteta, ja sen tiedot säilyvät. Autot, sovellukset tai ominaisuudet, jotka tarvitsevat Googlen Android Autoa, eivät toimi, ennen kuin otat sen käyttöön uudelleen tästä painikkeesta.</string>
     <string name="aa_confirm_action">Poista käytöstä</string>
-
     <string name="setup_section_companion">Langaton yhdellä napautuksella</string>
     <string name="setup_companion_hint">Yhdistä laitepariksi auto, johon olet jo yhdistänyt langattomasti: Android käynnistää tämän jälkeen CAR OSn, kun kyseisen auton Bluetooth yhdistää, vaikka puhelin olisi taskussa. Android pyytää vahvistuksen kerran per auto.</string>
     <string name="setup_companion_empty">Yhdistä autoon langattomasti kerran, ja palaa sitten tähän yhdistääksesi sen laitepariksi.</string>
@@ -874,10 +874,8 @@
     <string name="setup_action_associate">Yhdistä laitepariksi</string>
     <string name="setup_toggle_companion_shizuku_title">Hyväksy auton Wi-Fi Shizukulla</string>
     <string name="setup_toggle_companion_shizuku_subtitle">Laiteparina yhdistetyille autoille Shizuku vastaa Androidin \"yhdistä laitteeseen\" -kysymykseen, jotta sitä ei kysytä uudelleen. Auton verkko pysyy CAR OSn omana, ei koskaan puhelimen internetyhteytenä. Vaatii, että Shizuku on käynnissä ja sallii CAR OSn.</string>
-
     <string name="setup_toggle_auto_pair_title">Yhdistä auton Bluetooth laiteparina automaattisesti</string>
     <string name="setup_toggle_auto_pair_subtitle">Puheluita varten: kun auto, jonka kanssa puhelinta ei ole liitetty laitepariksi, pyytää laiteparin muodostamista Android Auton kautta, CAR OS muodostaa laiteparin sen auton kanssa Shizukun kautta Androidin valintaikkunan sijaan, jos koodi vastaa auton lähettämää. Ei koskaan minkään muun laitteen kanssa. Vaatii, että Shizuku on käynnissä ja sallii CAR OSn.</string>
-
     <string name="calibration_title">Kosketusnäytön kalibrointi</string>
     <string name="calibration_intro">Jos kosketukset osuvat auton näytöllä väärään kohtaan, mittaa tämän auton kosketusnäyttö: asetat näkyvän alueen puhelimessa ja kosketat sitten 4 kohdetta auton näytöllä. Tee se auton seistessä.</string>
     <string name="calibration_not_connected">Yhdistä autoon kalibroidaksesi sen kosketusnäytön.</string>
@@ -911,6 +909,8 @@
     <string name="calibration_car_target">Kosketa kohteen %1$d keskikohtaa</string>
     <string name="calibration_car_target_retry">Kosketa kohdetta %1$d uudelleen</string>
     <string name="calibration_car_verify">Kosketa vihreää kohdetta säilyttääksesi kalibroinnin (%1$d s)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="notif_assistant_no_car_screen">%1$s ei ole auton näyttöä: se avautui puhelimessa</string>
     <string name="setup_toggle_location_off_always_title">Myös jos se oli päällä aiemmin</string>
     <string name="setup_toggle_location_off_always_subtitle">Sammuttaa sijainnin, vaikka se olisi ollut jo päällä autoon yhdistettäessä. Muuten vain CAR OS:n käynnistämä sijainti sammutetaan.</string>
     <string name="carapp_error_stopped_repeatedly">%1$s kaatui kolme kertaa peräkkäin eikä sitä enää käynnistetä uudelleen</string>

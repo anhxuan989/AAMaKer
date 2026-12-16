@@ -19,7 +19,7 @@ val SPLIT_MIN_SCREEN_WIDTH = 500.dp
 private val SPLIT_MIN_PANE_WIDTH = 190.dp
 
 /** The divider's touch strip; the visible line drawn inside it is thinner. */
-val SPLIT_DIVIDER_WIDTH = 22.dp
+val SPLIT_DIVIDER_WIDTH: Dp get() = 2.dp
 
 /**
  * Where the divider rests once released: a third, half or two thirds of the content width. The

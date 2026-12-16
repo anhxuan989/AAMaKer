@@ -2,15 +2,17 @@ package net.prototux.aare.transport.wireless
 
 import android.content.Context
 import android.net.Network
+import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import net.prototux.aare.BuildConfig
+import net.prototux.aare.privileged.HelperCaller
+import net.prototux.aare.privileged.runFixed
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
 /**
@@ -21,26 +23,30 @@ import kotlin.system.exitProcess
  *    app-UID `bindSocketToNetwork` with `EPERM`, returning the connected `ParcelFileDescriptor` to the app.
  */
 class ShellWifiService : IShellWifi.Stub {
+    /** The only uid served ([HelperCaller]). */
+    private val appUid: Int
+
     constructor() : this(null)
 
-    /** Shizuku passes a Context when the service has this constructor. */
-    @Suppress("UNUSED_PARAMETER")
-    constructor(context: Context?)
+    /** Shizuku passes a Context (made for AARE's package) when the service has this constructor. */
+    constructor(context: Context?) {
+        appUid = HelperCaller.ofShizuku(context)
+    }
 
-    override fun setNetworkRequestsApproved(approved: Boolean): String? = try {
-        val process = ProcessBuilder("cmd", "wifi", "network-requests-set-user-approved", BuildConfig.APPLICATION_ID, if (approved) "yes" else "no")
-            .redirectErrorStream(true)
-            .start()
-        if (!process.waitFor(5, TimeUnit.SECONDS)) {
-            process.destroy()
-            "the Wi-Fi service did not answer"
-        } else {
-            val output = process.inputStream.bufferedReader().readText().trim()
+    override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+        HelperCaller.enforce(code, appUid, TAG)
+        return super.onTransact(code, data, reply, flags)
+    }
+
+    override fun setNetworkRequestsApproved(approved: Boolean): String? {
+        val r = runFixed(listOf("cmd", "wifi", "network-requests-set-user-approved", BuildConfig.APPLICATION_ID, if (approved) "yes" else "no"), TIMEOUT_MS)
+        return when {
+            r.startFailure != null -> r.startFailure.toString()
+            r.timedOut -> "the Wi-Fi service did not answer"
             // Success prints nothing; an older Android answers an unknown command with an error and a non-zero exit.
-            if (process.exitValue() == 0 && output.isEmpty()) null else "exit ${process.exitValue()}: ${output.take(200)}"
+            r.exit == 0 && r.output.isEmpty() -> null
+            else -> "exit ${r.exit}: ${r.output.take(200)}"
         }
-    } catch (e: Exception) {
-        e.toString()
     }
 
     override fun openCarTcpSocket(
@@ -132,8 +138,9 @@ class ShellWifiService : IShellWifi.Stub {
         exitProcess(0)
     }
 
-    companion object {
-        private const val TAG = "ShellWifiService"
-        private const val SO_BINDTODEVICE = 25
+    private companion object {
+        const val TAG = "AareShellWifi"
+        const val TIMEOUT_MS = 5_000L
+        const val SO_BINDTODEVICE = 25
     }
 }

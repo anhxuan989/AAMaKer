@@ -38,8 +38,8 @@ data class StageSlotBounds(
  * between VirtualDisplay buffers and OpenGL ES compositor viewports (zero stretch / distortion).
  */
 object CarStageLayoutEngine {
-    const val SEAM_PX = 4
-    private const val SPLIT_CARD_PAD_PX = 6
+    const val SEAM_PX = 2
+    private const val SPLIT_CARD_PAD_PX = 0
 
     private fun makeRect(l: Int, t: Int, r: Int, b: Int): Rect = Rect().apply {
         left = l

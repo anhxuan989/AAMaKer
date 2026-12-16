@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Lehetővé teszi, hogy a telefon képernyőjét az autóból használd: az CAR OS továbbítja a telefonnak az autó képernyőjén végzett érintéseket, és figyeli, melyik alkalmazás van előtérben, így a telefon képernyője vezetés közben szünetel, kivéve ha navigációs alkalmazást mutat. Az CAR OS mást nem olvas.</string>
     <string name="mirror_locked_placeholder">A telefon képernyője szünetel, amíg a telefon zárolva van. Oldd fel a telefont a megjelenítéséhez.</string>
     <string name="mirror_driving_no_accessibility">A telefon képernyője szünetel vezetés közben. Ahhoz, hogy navigációs alkalmazásokat vezetés közben is megjeleníthess, kapcsold be az CAR OS-t a telefon kezelési segítség beállításaiban: ez jelzi az CAR OS-nak, melyik alkalmazás van megnyitva.</string>
@@ -8,7 +8,6 @@
     <string name="mirror_need_screen_capture">A telefon képernyőjéhez szükség van az Android képernyőrögzítési jogosultságára. A telefonon nyisd meg az CAR OS Autó hangja beállításait, koppints a Képernyőrögzítési jogosultság elemre, és válaszd a Teljes képernyőt.</string>
     <string name="mirror_capture_failed">Az Android megtagadta a telefon képernyőjének megosztását. A telefonon koppints újra a Képernyőrögzítési jogosultság elemre az CAR OS Autó hangja beállításaiban, és válaszd a Teljes képernyőt.</string>
     <string name="mirror_need_accessibility">A telefon autóból történő használatához kapcsold be az CAR OS-t a telefon kezelési segítség beállításaiban.</string>
-
     <!-- common: shared across screens -->
     <string name="common_back">Vissza</string>
     <string name="common_up">Fel</string>
@@ -22,7 +21,6 @@
     <string name="common_no_items">Nincs elem</string>
     <string name="common_unsupported_screen">Ez a képernyő még nem támogatott</string>
     <string name="common_loading">Betöltés</string>
-
     <!-- setup: MainActivity home/settings screens -->
     <string name="setup_page_car_screen_title">Autó képernyő</string>
     <string name="setup_page_car_screen_subtitle">Színek, sáv elhelyezése, telefon képernyője</string>
@@ -185,6 +183,28 @@
     <string name="setup_car_action_open_media">Médiaalkalmazás megnyitása</string>
     <string name="setup_car_action_open_phone">Telefonalkalmazás megnyitása</string>
     <string name="setup_car_action_nothing">Semmi</string>
+    <string name="setup_car_key_up">Fel</string>
+    <string name="setup_car_key_down">Le</string>
+    <string name="setup_car_key_left">Balra</string>
+    <string name="setup_car_key_right">Jobbra</string>
+    <string name="setup_car_key_select">Kiválasztás (forgatógomb lenyomása)</string>
+    <string name="setup_car_key_back">Vissza</string>
+    <string name="setup_car_key_home">Kezdőlap</string>
+    <string name="setup_car_key_menu">Menü</string>
+    <string name="setup_car_key_search">Keresés / hang</string>
+    <string name="setup_car_key_call">Hívás</string>
+    <string name="setup_car_key_end_call">Hívás bontása</string>
+    <string name="setup_car_key_play_pause">Lejátszás/szünet</string>
+    <string name="setup_car_key_next">Következő</string>
+    <string name="setup_car_key_previous">Előző</string>
+    <string name="setup_car_key_volume_up">Hangerő fel</string>
+    <string name="setup_car_key_volume_down">Hangerő le</string>
+    <string name="setup_car_key_mute">Némítás</string>
+    <string name="setup_car_key_media">Média</string>
+    <string name="setup_car_key_navigation">Navigáció</string>
+    <string name="setup_car_key_radio">Rádió</string>
+    <string name="setup_car_key_tel">Telefon</string>
+    <string name="setup_car_key_button">%d. gomb</string>
     <string name="setup_about_text">CAR OS %1$s · GPL-3.0-or-later · Nem áll kapcsolatban a Google-lel. Az Android Auto a Google LLC védjegye.</string>
     <string name="setup_choice_style">Stílus</string>
     <string name="setup_choice_theme">Téma</string>
@@ -209,7 +229,6 @@
     <string name="setup_switch_passenger">Utas mód: nincs vezetési korlátozás (a vezető nem használhatja a képernyőt)</string>
     <string name="setup_switch_message_notifications">Üzenetértesítések</string>
     <string name="setup_switch_audio_next_connection">Telefon hangja az autóban (következő csatlakozásnál)</string>
-
     <!-- cert: certificate management -->
     <string name="cert_section_title">Telefon tanúsítványai</string>
     <string name="cert_hint">A fejegységek ellenőrzik a telefon tanúsítványát. A nyílt forráskódú fejegységek elfogadják a generáltat; a Google fejegység-szoftverét használó autók csak a Google által kiadott tanúsítványt fogadják el, amelyet az CAR OS nem tartalmazhat. Importálhatsz olyat, amelynek használatára jogosultsággal rendelkezel (PEM tanúsítvány + PKCS#8 kulcs, vagy PKCS#12). A legújabb Android Auto alkalmazás tanúsítványát is letöltheted (github.com/iscle/android-auto-certificates).</string>
@@ -229,7 +248,6 @@
     <string name="cert_p12_dialog_title">PKCS#12 jelszó</string>
     <string name="cert_action_import_confirm">Importálás</string>
     <string name="cert_imported_fallback">importált</string>
-
     <!-- huserver: developer head unit server -->
     <string name="huserver_label">Fejegység-szerver</string>
     <string name="huserver_toggle_subtitle">Mint az Android Auto fejlesztői módja, az asztali fejegységhez, a DHU, openauto, Headunit Revived számára. Csak adb-n keresztül elérhető: adb forward tcp:5277 localabstract:aare_hu</string>
@@ -241,7 +259,6 @@
     <string name="huserver_toggle_mirror_subtitle">A „Telefon képernyője” funkció felkínálása is mindenkinek, aki itt csatlakozik. Kockázatos: látják a telefon képernyőjét, és érinthetik is, ezért hagyd kikapcsolva, kivéve ha megbízol a fejegységben.</string>
     <string name="huserver_toggle_localhost_title">Localhost engedélyezése (webaa / paath)</string>
     <string name="huserver_toggle_localhost_subtitle">Kapcsolat elfogadása egy Android Auto-a-böngészőben alkalmazástól ezen a telefonon, Android Autót nem támogató autókhoz (pl. Tesla). A telefonon bármelyik alkalmazás csatlakozhatna, ezért hagyd kikapcsolva, kivéve ha használsz ilyet.</string>
-
     <!-- msg: messaging settings -->
     <string name="msg_settings_title">Üzenetek</string>
     <string name="msg_page_subtitle">Felugró értesítések és felolvasás</string>
@@ -261,7 +278,6 @@
     <string name="msg_toggle_autoreply_title">Automatikus válasz</string>
     <string name="msg_toggle_autoreply_subtitle">Válasz az íróknak, utazásonként egyszer beszélgetésenként (csoportoknál nem)</string>
     <string name="msg_autoreply_field_label">Válasz</string>
-
     <!-- audio: car audio settings -->
     <string name="audio_settings_title">Autó hangja</string>
     <string name="audio_page_subtitle">Hogyan jut el a telefon hangja az autóba</string>
@@ -290,7 +306,6 @@
     <string name="audio_car_mic_ready">Kész: a be- vagy kikapcsolás azonnal érvényes, csatlakozás közben is.</string>
     <string name="audio_car_mic_needs_android10">Android 10 vagy újabb szükséges.</string>
     <string name="audio_car_mic_needs_shizuku">Futó, az CAR OS számára engedélyezett Shizuku szükséges (lásd a fenti Shizuku módszert).</string>
-
     <!-- phone: phone screen feature -->
     <string name="phone_section_title">Telefon képernyője</string>
     <string name="phone_toggle_enable_title">Telefon képernyője az autóban</string>
@@ -299,7 +314,6 @@
     <string name="phone_check_touch_subtitle">Kapcsold be az CAR OS-t a Kezelési segítségben. A nem a Play Store-ból telepített alkalmazásoknak előbb szükségük lehet a „Korlátozott beállítások engedélyezése” opcióra az CAR OS alkalmazásinfójában</string>
     <string name="phone_hint_touch_capture">A kép a képernyőrögzítési jogosultságot használja (Autó hangja lap, válaszd a Teljes képernyőt).</string>
     <string name="phone_app_row_subtitle">A telefon saját képernyője, azoknak az alkalmazásoknak, amelyeket az CAR OS nem tud megjeleníteni</string>
-
     <!-- assistant: voice assistant settings and bar -->
     <string name="assistant_settings_title">Hangalapú asszisztens</string>
     <string name="assistant_page_subtitle">Mit nyit meg a hanggomb</string>
@@ -311,7 +325,6 @@
     <string name="assistant_hint">A kormánykeréken lévő hanggomb és a sáv mikrofonja ezt az asszisztenst nyitja meg. A saját autós alkalmazással rendelkező asszisztensek, mint a Lapin, működnek a legjobban.</string>
     <string name="assistant_car_screen_toggle_title">Autós alkalmazás nélküli asszisztensek megnyitása az autó képernyőjén</string>
     <string name="assistant_car_screen_toggle_subtitle">Álló autóban az asszisztens hangalapú felületét az autó képernyőjén jeleníti meg a telefon helyett. Vezetés közben a telefonon nyílik meg, kivéve, ha az utas mód be van kapcsolva. Root vagy Shizuku szükséges.</string>
-
     <!-- notif: notifications and in-car notices -->
     <string name="notif_channel_connection">Autókapcsolat</string>
     <string name="notif_action_stop">Leállítás</string>
@@ -366,7 +379,6 @@
     <string name="notif_navigation_no_app_text">Nincs navigációs alkalmazás az autóban</string>
     <string name="notif_assistant_title">Asszisztens</string>
     <string name="notif_assistant_choose_text">Válassz hangalapú asszisztenst az CAR OS beállításaiban a telefonon</string>
-    <string name="notif_assistant_no_car_screen">%1$s: nincs autós képernyője, a telefonon nyílt meg</string>
     <string name="notif_assistant_cant_open">%1$s nem nyitható meg. Válassz másik asszisztenst az CAR OS beállításaiban</string>
     <string name="notif_parked_only_title">Vezetés közben nem elérhető</string>
     <string name="notif_parked_only_text">Állj meg a használatához</string>
@@ -375,11 +387,9 @@
     <string name="notif_clear_all">Összes törlése</string>
     <string name="notif_new_message_placeholder">Új üzenet</string>
     <string name="notif_unseen_overflow">9+</string>
-
     <!-- dash: car shell / dashboard chrome -->
     <string name="dash_menu_apps">Alkalmazások</string>
     <string name="dash_menu_home">Kezdőlap</string>
-
     <!-- nav: navigation feature (dashboard card and templates) -->
     <string name="nav_dashboard_no_app_title">Nincs navigációs alkalmazás</string>
     <string name="nav_dashboard_where_to">Hová?</string>
@@ -388,7 +398,6 @@
     <string name="nav_dashboard_standalone_hint">A(z) %1$s telefonos alkalmazás: a térképe teljes képernyőn nyílik meg.</string>
     <string name="nav_guidance_on_phone">%1$s, a telefonon</string>
     <string name="nav_next_step_then">Majd</string>
-
     <!-- media: media cards and controls -->
     <string name="media_fallback_label">Zene</string>
     <string name="media_nothing_playing">Nincs lejátszás</string>
@@ -413,7 +422,6 @@
     <string name="media_action_pause">Szünet</string>
     <string name="media_action_play">Lejátszás</string>
     <string name="media_queue_empty">A lejátszási lista üres</string>
-
     <!-- msg: messaging screen (notifications-based conversations) -->
     <string name="msg_no_access">Adj az CAR OS-nak értesítés-hozzáférést a telefonon, hogy itt láthasd az üzeneteket</string>
     <string name="msg_listener_not_ready">Itt még nincs mit megjeleníteni</string>
@@ -427,10 +435,8 @@
     <string name="msg_reply_hint">Címzett: %1$s</string>
     <string name="msg_message_count_one">1 üzenet</string>
     <string name="msg_message_count_many">%1$d üzenet</string>
-
     <string name="assistant_mic_label">Asszisztens</string>
     <string name="assistant_listening">Figyel…</string>
-
     <!-- phone: car phone screen (recents, contacts, keypad) -->
     <string name="phone_tab_recents">Legutóbbiak</string>
     <string name="phone_tab_contacts">Névjegyek</string>
@@ -458,14 +464,11 @@
     <string name="dash_event_navigate">Navigálás</string>
     <string name="dash_latest_label">Legutóbbi</string>
     <string name="cluster_arrival_time">Érkezés: %1$s</string>
-
     <!-- kbd: on-screen car keyboard -->
     <string name="kbd_symbols_label">\?123</string>
     <string name="kbd_letters_label">ABC</string>
-
     <!-- search: media search view -->
     <string name="search_parked_only">A keresés csak álló autóban elérhető</string>
-
     <!-- standalone: launching ordinary phone apps on the car screen (root/Shizuku, parked only) -->
     <string name="standalone_section_title">Alkalmazások az autó képernyőjén (haladó)</string>
     <string name="standalone_section_warning">Ezek nem Android Auto alkalmazások: az CAR OS a szokásos telefonos képernyőjüket jeleníti meg, alapértelmezés szerint csak álló autóban, és root vagy Shizuku szükséges hozzá. Használata saját felelősségre.</string>
@@ -507,7 +510,6 @@
     <string name="setup_page_car_data_subtitle">Élő sebesség, sebességfokozat és érzékelők az autóból</string>
     <string name="setup_page_about_title">Névjegy</string>
     <string name="setup_page_about_subtitle">Mi az CAR OS, a projekt linkjei, és kik segítettek megépíteni</string>
-
     <!-- car_data: the read-only car sensor viewer -->
     <string name="car_data_not_connected">Csatlakozzon egy autóhoz az adatainak megtekintéséhez.</string>
     <string name="car_data_section_car">Autó</string>
@@ -562,7 +564,6 @@
     <string name="car_data_app_label">Autó adatai</string>
     <string name="car_data_show_in_car_title">Megjelenítés az autó képernyőjén</string>
     <string name="car_data_show_in_car_subtitle">Adj hozzá egy diagnosztikai alkalmazást az autóban ehhez az élő adathoz</string>
-
     <!-- about: the About page -->
     <string name="about_section_what_title">Mi az CAR OS</string>
     <string name="about_text">Az CAR OS az Android Auto telefonos oldalának nyílt forráskódú újraimplementációja: közvetlenül az autó fejegységével beszéli az Android Auto projekciós protokollját, maga rajzolja ki az autó képernyőjét, és navigációs, média- és üzenetküldő alkalmazásokat futtat a Google Play szolgáltatások nélkül.</string>
@@ -579,7 +580,6 @@
     <string name="about_section_oss_title">Nyílt forráskódú összetevők</string>
     <string name="about_oss_libraries_title">Könyvtárak</string>
     <string name="about_oss_protocol_title">Protokolldefiníciók</string>
-
     <string name="obd_adapter_title">OBD2-adapter olvasása</string>
     <string name="obd_adapter_subtitle">Bluetoothon párosított ELM327-adapter, amelyet az autó csatlakozása alatt olvas: motoradatok, amelyeket az autó nem küld az CAR OS-nek. Csak olvasás: az CAR OS soha nem ír az autóba.</string>
     <string name="obd_simulated_title">Szimulált OBD2-adapter (hibakeresés)</string>
@@ -606,7 +606,7 @@
     <string name="vehicles_import">Fájl importálása…</string>
     <string name="vehicles_template">Sablon írása</string>
     <string name="vehicles_builtin_fixes_title">Beépített autójavítások</string>
-    <string name="vehicles_builtin_fixes_subtitle">Az CAR OS által adott javítások bizonyos fejegységekhez: nincs vezeték nélküli kapcsolat, ahol nem működik, videóméret, navigációs hang, elektromos autók, a képernyő pixeleinek alakja, a Kilépés elem neve. Ki: minden autó úgy működik, mint eddig. Egy vehicles.json-szabály egy autóhoz bekapcsolhatja őket (builtInFixes).</string>
+    <string name="vehicles_builtin_fixes_subtitle">Az CAR OS által adott javítások bizonyos fejegységekhez: nincs vezeték nélküli kapcsolat, ahol nem működik, videóméret, navigációs hang, elektromos autók, a képernyő pixeleinek alakja, a Kilépés elem neve, minden alkalommal más nevű Wi-Fi. Ki: minden autó úgy működik, mint eddig. Egy vehicles.json-szabály egy autóhoz bekapcsolhatja őket (builtInFixes).</string>
     <string name="quirks_section_title">Autós furcsaságok</string>
     <string name="quirks_subtitle">Ez, a furcsaságok listája.</string>
     <string name="quirks_hint">A vehicles.json furcsaságait felülírja egy autóra: a legutóbb csatlakoztatott fejegységre. Az Automatikus megtartja, amit róla a beépített autójavítások és a vehicles.json mond. Más autókra nincs hatással.</string>
@@ -633,6 +633,8 @@
     <string name="quirks_wireless_subtitle">Automatikus: vezeték nélkül csatlakozik, kivéve ha a beépített autójavítások vagy a vehicles.json szerint ez a fejegység nem képes rá. Engedélyezés: ekkor is csatlakozik vezeték nélkül. Letiltás: soha nem csatlakozik vezeték nélkül ehhez az autóhoz; más autókra és a Vezeték nélküli kapcsolóra nincs hatással.</string>
     <string name="quirks_wireless_allow">Engedélyezés</string>
     <string name="quirks_wireless_block">Letiltás</string>
+    <string name="quirks_changing_wifi_title">Minden alkalommal új Wi-Fi-név</string>
+    <string name="quirks_changing_wifi_subtitle">Utólag beszerelt kijelzőkhöz, amelyek Wi-Fi-je minden kapcsolódáskor új nevet kap (carplay_wifi_…). Be: megvárja, amíg a telefon látja a hálózatot, mielőtt kéri az Androidot, hogy csatlakozzon, és körülbelül három percig újrapróbálkozik, amíg a kijelző Bluetooth-on csatlakozva marad. Ki: mint bármely autónál.</string>
     <string name="quirks_force_electric_title">Elektromos kényszerítése</string>
     <string name="quirks_force_electric_subtitle">Be: azt jelzi az alkalmazásoknak, hogy az autó elektromos, még akkor is, ha nem jelez üzemanyagtípust, vagy ismeretlent jelez. Ki: azt használja, amit az autó jelez.</string>
     <string name="quirks_exit_to_car_title">Kilépés az autóhoz elem</string>
@@ -724,9 +726,7 @@
     <string name="carapp_error_stopped">%1$s leállt</string>
     <string name="carapp_error_google_only">%1$s csak a Google Android Auto alkalmazását fogadja el. Engedélyeznie kell az CAR OS-t (lásd az alkalmazáslistát a telefonon).</string>
     <string name="carapp_error_cant_start">%1$s nem tudott elindulni: %2$s</string>
-
     <string name="dash_card_home">Otthon</string>
-
     <!-- home: smart-home actions and tiles (phone page, car card and app) -->
     <string name="home_app_label">Otthon</string>
     <string name="home_page_title">Otthoni műveletek</string>
@@ -833,7 +833,7 @@
     <string name="home_preset_http_webhook_subtitle">POST-ot küld egy címre</string>
     <string name="home_preset_http_json">HTTP JSON érték</string>
     <string name="home_preset_http_json_subtitle">Egy csempe egy értékkel egy JSON-válaszból, időzítve lekérdezve</string>
-    <string name="home_car_empty">Állítsd be az otthoni műveleteket a telefonon: CAR OS > Otthoni műveletek.</string>
+    <string name="home_car_empty">Állítsd be az otthoni műveleteket a telefonon: CAR OS &gt; Otthoni műveletek.</string>
     <string name="home_confirm_question">%1$s most?</string>
     <string name="home_confirm_run">Futtatás</string>
     <string name="home_action_done">Kész</string>
@@ -868,7 +868,6 @@
     <string name="aa_confirm_title">Letiltod az Android Autót?</string>
     <string name="aa_confirm_text">Az CAR OS a Shizukun keresztül (pm disable-user) letiltja a Google Android Autóját ennél a felhasználónál. Leáll, eltűnik az alkalmazáslistából, és nem válaszol többé, amikor egy autó csatlakozik, így az autó mindig az CAR OS-hoz kerül.\n\nSemmi nem lesz eltávolítva, az adatai megmaradnak. Azok az autók, alkalmazások vagy funkciók, amelyeknek szükségük van a Google Android Autójára, nem fognak működni, amíg itt a gombbal újra nem engedélyezed.</string>
     <string name="aa_confirm_action">Letiltás</string>
-
     <string name="setup_section_companion">Vezeték nélküli egy koppintással</string>
     <string name="setup_companion_hint">Társíts egy autót, amelyhez már csatlakoztál vezeték nélkül: az Android ezután elindítja az CAR OS-t, amint az autó Bluetooth-ja csatlakozik, még akkor is, ha a telefon a zsebben van. Az Android autónkként egyszer kér megerősítést.</string>
     <string name="setup_companion_empty">Csatlakozz egyszer vezeték nélkül egy autóhoz, majd gyere vissza ide a társításhoz.</string>
@@ -876,10 +875,8 @@
     <string name="setup_action_associate">Társítás</string>
     <string name="setup_toggle_companion_shizuku_title">Az autó Wi-Fi-jének jóváhagyása Shizukuval</string>
     <string name="setup_toggle_companion_shizuku_subtitle">Társított autóknál a Shizuku válaszol az Android \"csatlakozás az eszközhöz\" kérdésére, így az nem jelenik meg újra. Az autó hálózata az CAR OS sajátja marad, soha nem a telefon internetkapcsolata. Igényli, hogy a Shizuku fusson, és engedélyezze az CAR OS-t.</string>
-
     <string name="setup_toggle_auto_pair_title">Az autó Bluetooth-jának automatikus párosítása</string>
     <string name="setup_toggle_auto_pair_subtitle">Hívásokhoz: amikor egy autó, amellyel a telefon nincs párosítva, párosítást kér Android Autón keresztül, az CAR OS a Shizukun keresztül párosodik azzal az autóval az Android párbeszédpanelje helyett, ha a kód megegyezik az autó által küldöttel. Soha semmilyen más eszközzel. Igényli, hogy a Shizuku fusson, és engedélyezze az CAR OS-t.</string>
-
     <string name="calibration_title">Érintőképernyő kalibrálása</string>
     <string name="calibration_intro">Ha az érintések rossz helyre kerülnek az autó képernyőjén, mérd be ennek az autónak az érintőképernyőjét: a telefonon beállítod a látható területet, majd megérintesz 4 célpontot az autó képernyőjén. Álló helyzetben csináld.</string>
     <string name="calibration_not_connected">Csatlakozz az autóhoz az érintőképernyő kalibrálásához.</string>
@@ -913,6 +910,8 @@
     <string name="calibration_car_target">Érintsd meg a(z) %1$d. célpont közepét</string>
     <string name="calibration_car_target_retry">Érintsd meg újra a(z) %1$d. célpontot</string>
     <string name="calibration_car_verify">A kalibráció megtartásához érintsd meg a zöld célpontot (%1$d mp)</string>
+    <string name="aare_engine_name">AAMaKer CAR OS</string>
+    <string name="notif_assistant_no_car_screen">%1$s: nincs autós képernyője, a telefonon nyílt meg</string>
     <string name="setup_toggle_location_off_always_title">Akkor is, ha előtte már be volt kapcsolva</string>
     <string name="setup_toggle_location_off_always_subtitle">Kikapcsolja a helymeghatározást akkor is, ha az autó csatlakozásakor már be volt kapcsolva. Különben csak a CAR OS által bekapcsolt helymeghatározás áll le.</string>
     <string name="carapp_error_stopped_repeatedly">%1$s egymás után háromszor összeomlott, ezért nem indul újra</string>
