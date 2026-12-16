@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Telefon ekranını arabadan kullanmanızı sağlar: AARE, araç ekranında yapılan dokunuşları telefonda tekrarlar ve hangi uygulamanın önde olduğunu denetler; böylece telefon ekranı, bir navigasyon uygulaması göstermedikçe sürüş sırasında duraklatılmış kalır. AARE başka hiçbir şeyi okumaz.</string>
     <string name="mirror_locked_placeholder">Telefon kilitliyken telefon ekranı duraklatılır. Göstermek için telefonun kilidini açın.</string>
     <string name="mirror_driving_no_accessibility">Telefon ekranı sürüş sırasında duraklatılır. Sürüş sırasında navigasyon uygulamalarını göstermek için telefonun erişilebilirlik ayarlarında AARE\'yi açın: Bu, AARE\'ye hangi uygulamanın açık olduğunu bildirir.</string>

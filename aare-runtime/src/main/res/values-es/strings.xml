@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Te permite usar la pantalla del teléfono desde el coche: CAR OS reproduce en el teléfono los toques realizados en la pantalla del coche y comprueba qué app está en primer plano para que la pantalla del teléfono permanezca en pausa mientras conduces, a menos que muestre una app de navegación. CAR OS no lee nada más.</string>
     <string name="mirror_locked_placeholder">La pantalla del teléfono está en pausa mientras el teléfono está bloqueado. Desbloquéalo para mostrarla.</string>
     <string name="mirror_driving_no_accessibility">La pantalla del teléfono está en pausa mientras conduces. Para mostrar apps de navegación mientras conduces, activa CAR OS en los ajustes de accesibilidad del teléfono: así CAR OS sabe qué app está abierta.</string>

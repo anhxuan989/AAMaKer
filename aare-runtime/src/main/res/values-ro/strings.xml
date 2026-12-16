@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Îți permite să folosești ecranul telefonului din mașină: CAR OS reproduce pe telefon apăsările făcute pe ecranul mașinii și verifică ce aplicație este activă, astfel încât ecranul telefonului rămâne întrerupt în timpul condusului, cu excepția cazului în care afișează o aplicație de navigație. CAR OS nu citește altceva.</string>
     <string name="mirror_locked_placeholder">Ecranul telefonului este întrerupt cât timp telefonul este blocat. Deblochează telefonul pentru a-l afișa.</string>
     <string name="mirror_driving_no_accessibility">Ecranul telefonului este întrerupt în timpul condusului. Pentru a afișa aplicațiile de navigație în timpul condusului, activează CAR OS în setările de accesibilitate ale telefonului: astfel CAR OS știe ce aplicație este deschisă.</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">車の画面からスマートフォンの画面を操作できるようにします。AAREは車の画面でのタッチをスマートフォンで再現し、どのアプリが前面にあるかを確認して、ナビアプリを表示していない限り、運転中はスマートフォンの画面を一時停止します。AAREがそれ以外を読み取ることはありません。</string>
     <string name="mirror_locked_placeholder">スマートフォンがロックされている間、スマートフォンの画面は一時停止します。表示するにはロックを解除してください。</string>
     <string name="mirror_driving_no_accessibility">運転中はスマートフォンの画面を一時停止します。運転中にナビアプリを表示するには、スマートフォンのユーザー補助設定でAAREをオンにしてください。開いているアプリをAAREが把握できるようになります。</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">讓你在車上使用手機畫面：AARE 會把在車機螢幕上的觸控操作傳送到手機，並檢查目前最前方的軟體，以便行駛時暫停手機畫面，導航軟體除外。AARE 不會讀取其他任何內容。</string>
     <string name="mirror_locked_placeholder">手機鎖定時，手機畫面會暫停。請解鎖手機以顯示畫面。</string>
     <string name="mirror_driving_no_accessibility">行駛時手機畫面會暫停。若要在行駛時顯示導航軟體，請在手機的無障礙設定中開啟 AARE：這樣 AARE 才能知道目前開啟的是哪個軟體。</string>

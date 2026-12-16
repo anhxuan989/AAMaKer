@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AARE</string>
     <string name="mirror_touch_description">Memungkinkan Anda memakai layar ponsel dari mobil: AARE meneruskan sentuhan di layar mobil ke ponsel, dan memeriksa aplikasi mana yang sedang terbuka agar layar ponsel tetap dijeda saat berkendara kecuali menampilkan aplikasi navigasi. AARE tidak membaca hal lain.</string>
     <string name="mirror_locked_placeholder">Layar ponsel dijeda selama ponsel terkunci. Buka kunci ponsel untuk menampilkannya.</string>
     <string name="mirror_driving_no_accessibility">Layar ponsel dijeda saat berkendara. Untuk menampilkan aplikasi navigasi saat berkendara, aktifkan AARE di pengaturan aksesibilitas ponsel: ini memberi tahu AARE aplikasi mana yang terbuka.</string>
