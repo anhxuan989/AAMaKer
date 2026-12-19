@@ -1,9 +1,13 @@
 # AAMaKer — Any App on Android Auto
 
-**AAMaKer** is an all-in-one Android Auto APK Patcher and Google Play Source Installer. It allows you to unlock third-party Android Auto apps, run standard Android applications (maps, browsers, dashboards, games, and experimental video/media apps) directly on your car's head unit screen, and bypass installation source & driving restrictions.
+<p align="center">
+  <strong>English</strong> | <a href="README.vi.md">Tiếng Việt</a>
+</p>
+
+**AAMaKer** is an all-in-one **CAR OS Host**, Android Auto APK Patcher, and Google Play Source Installer. It allows you to replace Google Android Auto completely with the built-in open-source **CAR OS** (powered by AARE), unlock third-party Android Auto apps, run standard Android applications (maps, browsers, dashboards, games, and experimental video/media apps) directly on your car's head unit screen, and bypass installation source & driving restrictions.
 
 > [!WARNING]
-> **Experimental Video Features & Safety Notice:** All video playback and media viewing features on Android Auto are **strictly experimental** and are **strongly discouraged while driving**. Never watch videos or interact with distracting apps while operating a vehicle—only use them when your vehicle is safely parked.
+> **Experimental Video Features & Safety Notice:** All video playback and media viewing features on Android Auto / CAR OS are **strictly experimental** and are **strongly discouraged while driving**. Never watch videos or interact with distracting apps while operating a vehicle—only use them when your vehicle is safely parked.
 
 ---
 
@@ -29,10 +33,27 @@
 
 ## ✨ Key Features
 
+### 🖥️ Built-in CAR OS (Open-Source Android Auto Replacement)
+AAMaKer integrates a full **CAR OS** host (`:aare-runtime` + `:core-aap`) that can completely replace Google Android Auto over **wired USB (AOA)** and optional **wireless (Bluetooth + Wi-Fi)** connections. Choose from **3 Car Connection Modes** in the **Car OS** tab:
+
+1. **Google Android Auto (Standard Host):** Keeps Google Android Auto (`com.google.android.projection.gearhead`) as the host while running AAMaKer Car Stage, AnyAuto, and patched apps on top of it.
+2. **CAR OS (Replace Android Auto):** Full open-source Android Auto replacement over wired USB (with optional Bluetooth + Wi-Fi wireless handoff). Includes:
+   - Custom car Launcher with **all phone apps** automatically available (including non-Android Auto apps via Shizuku, Root, or Local Wireless ADB)
+   - `CarAppService` template support, Media3 audio, notifications, OBD2 / vehicle data, Smart Home, and minimalist auto-hide dock/navigation rail
+   - **Dual-App Split Screen:** Run 2 apps side-by-side from the pinned Dock split button or by long-pressing any app icon (adjustable split ratios & pane swapping)
+   - **Allow Phone Apps While Driving:** Optional parked-only bypass so non-Android Auto apps and keyboards remain interactive while moving
+   - **Live Virtual Car Screen Preview:** Test and preview the CAR OS interface directly on your phone without plugging into a car
+3. **CAR OS Direct Stage (100% Full-Screen):** Connects CAR OS's wired USB & mTLS engine directly to `CarStageSplitCompositor` across 100% of the head unit screen (no dock) with native multi-touch support.
+
+Additional CAR OS tools built right in:
+- **Auto-Freeze Google Android Auto:** Temporarily disables `com.google.android.projection.gearhead` via Root, Shizuku, or Local ADB while in CAR OS mode to prevent USB conflicts, and automatically re-enables it when switching back to Google Android Auto.
+- **mTLS Certificate Manager:** Factory head units require a **Google Automotive Link** certificate during the TLS 1.2 handshake. Extract it directly from installed Android Auto, download the latest valid certificate, or import an AA APK / PEM file.
+- **Wireless Compatibility Modes:** Supports `Auto`, `Built-in Car`, and `USB Adapter / Dongle` (e.g., AAWireless, Carlinkit, Ottocast), plus Bluetooth companion auto-start.
+
 ### 🚗 Built-in Android Auto All-App Launcher & Car Stage (No Patch Required)
-- **Direct Android Auto All-App Launcher:** AAMaKer now registers directly as an Android Auto Car App (`AnyAutoService`), allowing you to launch your phone's installed apps directly on the car screen **without patching or installing separate APKs**. Use the **Android Auto All-App Launcher** selector inside AAMaKer to search and choose exactly which apps appear on your head unit.
+- **Direct Android Auto All-App Launcher:** AAMaKer registers directly as an Android Auto Car App (`AnyAutoService`), allowing you to launch your phone's installed apps directly on the car screen **without patching or installing separate APKs**. Use the **Android Auto All-App Launcher** selector inside AAMaKer to search and choose exactly which apps appear on your head unit.
 - **Car Stage (Dedicated Split-Screen Workspace):** A dedicated in-car stage (`CarStageCarAppService`) with its own **Car Stage** tab for managing pinned apps, split-screen layouts, and privileged `VirtualDisplay` projection.
-- **Built-in Local Wireless ADB Client:** Alongside Shizuku and Root, Car Stage includes a built-in **Local Wireless ADB** client with Android 11+ mDNS auto-discovery (`_adb-tls-connect._tcp.`) for wireless ADB-over-TCP projection.
+- **Built-in Local Wireless ADB Client:** Alongside Shizuku and Root, Car Stage and CAR OS include a built-in **Local Wireless ADB** client with Android 11+ mDNS auto-discovery (`_adb-tls-connect._tcp.`) for wireless ADB-over-TCP projection and shell privileges.
 
 ### 🛠️ 6 Versatile Patching & Processing Strategies
 - **Parked / Game Mode (Default):** Runs the app's native UI directly on Android Auto (ideal for Android 15+), automatically merges Split APKs into a single standalone APK, and injects `CAR_LAUNCHER` & game mode declarations.
@@ -69,11 +90,11 @@ Android Auto blocks sideloaded apps unless they appear to be installed from the 
 ## 📋 Prerequisites & Setup
 
 ### 1. Requirements
-- **Android Version:** Android 8.0 (API 26) or higher (Android 11+ recommended for Shizuku; Android 15+ supported for native Parked/Game mode).
-- **Android Auto:** Installed and updated on your phone.
+- **Android Version:** Android 8.0 (API 26) or higher (Android 11+ recommended for Shizuku and Local Wireless ADB; Android 15+ supported for native Parked/Game mode).
+- **Android Auto:** Installed and updated on your phone (also used for extracting the mTLS certificate in CAR OS mode).
 
-### 2. Enable "Unknown Sources" in Android Auto
-Before patched apps can appear on your car launcher, enable Developer Mode in Android Auto:
+### 2. Enable "Unknown Sources" in Android Auto (for Google AA Mode)
+Before patched apps can appear on your Google Android Auto car launcher, enable Developer Mode in Android Auto:
 1. Open **Settings** on your phone and search for **Android Auto**.
 2. Scroll to the bottom and tap **Version** 10 times until Developer Mode is unlocked.
 3. Tap the three-dot menu (**⋮**) in the top-right corner and select **Developer settings**.
@@ -82,8 +103,8 @@ Before patched apps can appear on your car launcher, enable Developer Mode in An
 *(Tip: You can open Android Auto Settings directly from the **Environment** tab inside AAMaKer).*
 
 ### 3. Choose Your Privileged Environment (Recommended)
-To ensure Android Auto recognizes patched apps as coming from Google Play:
-- **Non-Root Users:** Install and start [**Shizuku**](https://shizuku.rikka.app/) (via Wireless Debugging or PC ADB), then grant Shizuku permission inside AAMaKer's **Environment** tab.
+To enable Play Store source spoofing, all-phone-app projection on CAR OS, and auto-freezing Google Android Auto:
+- **Non-Root Users:** Install and start [**Shizuku**](https://shizuku.rikka.app/) (via Wireless Debugging or PC ADB), then grant Shizuku permission inside AAMaKer's **Environment** tab — or pair AAMaKer's built-in **Local Wireless ADB** client.
 - **Root Users:** Grant Superuser permission to AAMaKer in Magisk, KernelSU, or APatch.
 - **LSPosed Users:** Enable **AAMaKer** in the LSPosed Manager, check both **Android Auto** (`com.google.android.projection.gearhead`) and **Google Play Services** (`com.google.android.gms`) in the module scope, and reboot or force-stop both apps.
 
@@ -114,9 +135,45 @@ To ensure Android Auto recognizes patched apps as coming from Google Play:
 
 ---
 
-## 🚗 Using Built-in Android Auto Launcher & Car Stage
+## 🖥️ How to Set Up & Use CAR OS
 
-If you want to run phone apps on Android Auto **without patching or cloning APKs**:
+Use the **Car OS** tab in AAMaKer to replace Google Android Auto with the built-in open-source CAR OS host or connect directly to Car Stage over USB/mTLS:
+
+### Step 1: Choose a Connection Mode
+Open the **Car OS** tab and select one of the three modes:
+- **Google Android Auto (Standard Host):** Keep Google Android Auto active for Car Stage, AnyAuto, and patched apps.
+- **CAR OS (Replace Android Auto):** Full CAR OS replacement over wired USB (AOA) with launcher, templates, audio, notifications, split screen, and minimalist auto-hide bar.
+- **CAR OS Direct Stage (100% Full-Screen):** Bypass the CAR OS launcher and project Car Stage split-screen across 100% of your head unit with native multi-touch.
+
+### Step 2: Set Up the Head Unit mTLS Certificate (Required for Factory Cars)
+Factory head units verify a **Google Automotive Link** client certificate during the TLS 1.2 handshake:
+1. Under **2. Head Unit mTLS Certificate**, tap **Extract from Installed AA** to pull the certificate directly from Google Android Auto on your phone.
+2. Alternatively, tap **Download Latest Certificate** or **Import AA APK / PEM**.
+3. Wait until the status displays **Google Automotive Link Certificate Ready**.
+
+### Step 3: Prevent USB Conflicts with Google Android Auto
+- Enable **Auto-freeze Google Android Auto in CAR OS mode** (recommended). AAMaKer uses Root, Shizuku, or Local ADB to temporarily disable `com.google.android.projection.gearhead` so it does not steal the USB connection.
+- When you switch back to **Google Android Auto**, AAMaKer automatically re-enables it.
+- You can also tap **Freeze Google AA** / **Enable Google AA** manually at any time.
+
+### Step 4: Configure Quick Options & Permissions
+- Tap **Grant CAR OS Permissions (Shizuku)** to quickly grant required background permissions.
+- Toggle **Bring all phone apps onto CAR OS Launcher** to expose every installed app on your car screen (requires Shizuku, Root, or Local Wireless ADB).
+- Toggle **Allow phone apps while driving** and **Dual-App Split Screen on CAR OS** as needed.
+- *(Optional)* Enable **Also allow Wireless CAR OS (Bluetooth + Wi-Fi)**:
+  1. Grant Bluetooth & Nearby Wi-Fi / Location permissions when prompted.
+  2. Choose the **Handshake Protocol** (`Auto`, `Built-in Car`, or `USB Adapter / Dongle`).
+  3. Pair your phone with your car/dongle in Android Bluetooth settings, tap **Scan**, then tap **Connect** (or **Auto-Start** for background companion auto-launch).
+- *(Tip: Tap **Preview CAR OS Screen** to test the car UI on your phone, or **Open Full CAR OS Settings** for detailed display, dock order, voice, audio, OBD2, and Smart Home customization).*
+
+### Step 5: Connect to Your Car
+- Plug your phone into the car's USB Android Auto port (wired USB is prioritized for maximum stability), or connect wirelessly if enabled. The top status badge will switch to **Car Connected**.
+
+---
+
+## 🚗 Using Built-in Android Auto Launcher & Car Stage (Google AA Mode)
+
+If you stay on **Google Android Auto** mode and want to run phone apps **without patching or cloning APKs**:
 1. **Android Auto All-App Launcher:** Open the **Environment** tab, tap **Android Auto All-App Launcher**, search and check the apps you want to expose, then open **AAMaKer** on your car's Android Auto screen.
 2. **Car Stage:** Switch to the **Car Stage** tab to configure pinned apps, split-screen layouts, and connect via **Shizuku** or the built-in **Local Wireless ADB** (mDNS auto-discovery on Android 11+), then launch **Car Stage** directly from Android Auto.
 
@@ -165,9 +222,11 @@ Once an app is selected, you will be taken to the **Patch & Install** tab:
 
 | Module | Description |
 | :--- | :--- |
-| `:app` | Jetpack Compose UI, `MainViewModel`, app discovery repository, 11-language localization (`AppLocalization` & `CarStageLocalization`), built-in Android Auto All-App Launcher (`AnyAutoService`), **Car Stage** (`CarStageCarAppService`, `CarStageTab`, `LocalWirelessAdbClient`, `CarStageSplitCompositor`), and `AAMakerTouchBridgeService` (Accessibility touch injector). |
+| `:app` | Jetpack Compose UI, `MainViewModel`, app discovery repository, 11-language localization (`AppLocalization`, `CarStageLocalization`, `AareLocalization`), **Car OS** switcher (`CarConnectionModeManager`, `CarConnectionModeScreen`), built-in Android Auto All-App Launcher (`AnyAutoService`), **Car Stage** (`CarStageCarAppService`, `CarStageTab`, `LocalWirelessAdbClient`, `CarStageSplitCompositor`), and `AAMakerTouchBridgeService` (Accessibility touch injector). |
+| `:aare-runtime` | Built-in open-source **CAR OS** host runtime (wired USB AOA & wireless Bluetooth/Wi-Fi transport, mTLS certificate store & extractor, launcher, `CarAppService` templates, Media3 audio, notifications, OBD2/vehicle data, Smart Home, split-screen, and live preview). |
+| `:core-aap` | Android Auto Protocol (AAP) protobuf definitions, framing, TLS 1.2 / mTLS handshake, and wireless bootstrap helpers used by `:aare-runtime`. |
 | `:core-patcher` | Binary `AndroidManifest.xml` & `resources.arsc` patcher, Split APK / Bundle merger (`.apks`/`.xapk`), DEX injector, AnyAuto companion engine, and V1/V2/V3 APK signer. |
-| `:core-installer` | Multi-mode installer supporting Shizuku (`UID 2000`), Root (`libsu`), LSPosed status detection, and standard `PackageInstaller` sessions. |
+| `:core-installer` | Multi-mode installer supporting Shizuku (`UID 2000`), Root (`libsu`), Local Wireless ADB, LSPosed status detection, and standard `PackageInstaller` sessions. |
 | `:aa-stub-runtime` | Lightweight runtime stub (`AAMakerCarAppService`) and dual-window compositor injected into target APKs for Universal AA Wrapper and split-screen projection. |
 | `:anyauto-runtime` | Dedicated Car App companion runtime template using Shizuku privileged VirtualDisplay projection, touch bridge, and floating navigation controls. |
 | `:xposed-hook` | Dual-API LSPosed/Xposed module supporting **Modern Xposed API (`libxposed` API 101/102)** via `GearheadModernXposedHook` and legacy API 82/93 via `GearheadXposedHook` for install-source spoofing, driving sensor bypass, and `LsposedBridge` integration. |
