@@ -59,14 +59,13 @@ data class PrivilegedState(
     val carMic: Boolean get() = carMicShizuku || carMicRoot
 
     /**
-     * The app launcher (phone apps and the assistant on the car screen) through Shizuku. It shares
-     * [audioShizuku]'s Android 12+ gate, which looks stricter than needed: hosting an app has
-     * nothing to do with audio attribution.
+     * The app launcher (phone apps and the assistant on the car screen) through Shizuku.
+     * Works on Android 10+ (API 29+) independently of [audioShizuku]'s Android 12+ audio attribution gate.
      */
-    val launcherShizuku: Boolean get() = audioShizuku
+    val launcherShizuku: Boolean get() = sdk >= Build.VERSION_CODES.Q && shizukuReady
 
-    /** The app launcher through root: [audioRoot]'s Android 12+, likewise stricter than it looks needed. */
-    val launcherRoot: Boolean get() = audioRoot
+    /** The app launcher through root: Android 10+ (API 29+), independently of [audioRoot]'s Android 12+ gate. */
+    val launcherRoot: Boolean get() = sdk >= Build.VERSION_CODES.Q && rootUsable
 
     /** The app launcher by either path. */
     val appLauncher: Boolean get() = launcherShizuku || launcherRoot

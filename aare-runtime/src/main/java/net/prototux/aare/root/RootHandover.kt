@@ -74,7 +74,14 @@ object RootHandover {
      * su refusing (or gone) also marks root refused for this run ([Privileged.rootRefused]).
      * Blocks: call it off the main thread.
      */
-    fun start(context: Context, mainClass: String, action: String, args: List<String>, timeoutS: Long = 8): Helper? {
+    fun start(
+        context: Context,
+        mainClass: String,
+        action: String,
+        args: List<String>,
+        timeoutS: Long = 8,
+        preferShellUid: Boolean = false,
+    ): Helper? {
         val token = newToken()
         val binder = AtomicReference<IBinder?>()
         val got = CountDownLatch(1)
@@ -93,7 +100,15 @@ object RootHandover {
         if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
         else @Suppress("UnspecifiedRegisterReceiverFlag") context.registerReceiver(receiver, filter)
         try {
-            val cmd = command(context.applicationInfo.sourceDir, mainClass, args)
+            val baseCmd = command(context.applicationInfo.sourceDir, mainClass, args)
+            // On Android 10–13 (API <= 33), DisplayManagerService rejects createVirtualDisplay from UID 0
+            // when calling package doesn't match calling UID. Dropping to shell UID 2000 before app_process
+            // opens /dev/binder gives a genuine com.android.shell identity while keeping stdin/token intact.
+            val cmd = if (preferShellUid && Build.VERSION.SDK_INT <= Build.VERSION_CODES.TIRAMISU) {
+                "if su 2000 -c true </dev/null >/dev/null 2>&1; then exec su 2000 -c ${quote(baseCmd)}; else exec sh -c ${quote(baseCmd)}; fi"
+            } else {
+                baseCmd
+            }
             val p = try {
                 // stdout and stderr together: one drain empties both.
                 ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()

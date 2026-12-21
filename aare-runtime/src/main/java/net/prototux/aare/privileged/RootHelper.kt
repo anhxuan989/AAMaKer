@@ -18,11 +18,12 @@ class RootHelper<T : IInterface>(
     private val args: List<String>,
     private val asInterface: (IBinder) -> T,
     private val timeoutS: Long = 8,
+    private val preferShellUid: Boolean = false,
 ) : HelperTransport<T> {
     private val helper = AtomicReference<RootHandover.Helper?>()
 
     override fun bind(sink: HelperTransport.Sink<T>) {
-        val h = RootHandover.start(context, mainClass, action, args, timeoutS)
+        val h = RootHandover.start(context, mainClass, action, args, timeoutS, preferShellUid)
         helper.set(h)
         // Released while it started: the binding ignores this answer and unbinds again, which stops it.
         sink.connected(h?.let { asInterface(it.binder) })

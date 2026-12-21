@@ -1330,11 +1330,23 @@ class LaunchHostService(
     private fun moveTaskToDisplay(atm: Any, taskId: Int, targetDisplayId: Int): Boolean {
         if (taskId <= 0 || targetDisplayId <= 0) return false
         return runCatching {
-            atm.javaClass.getMethod(
-                "moveRootTaskToDisplay",
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType,
-            ).invoke(atm, taskId, targetDisplayId)
+            val moved = runCatching {
+                atm.javaClass.getMethod(
+                    "moveRootTaskToDisplay",
+                    Int::class.javaPrimitiveType,
+                    Int::class.javaPrimitiveType,
+                ).invoke(atm, taskId, targetDisplayId)
+                true
+            }.getOrElse {
+                // Android 10–11 (API 29–30) uses moveStackToDisplay instead of moveRootTaskToDisplay.
+                atm.javaClass.getMethod(
+                    "moveStackToDisplay",
+                    Int::class.javaPrimitiveType,
+                    Int::class.javaPrimitiveType,
+                ).invoke(atm, taskId, targetDisplayId)
+                true
+            }
+            if (!moved) return@runCatching false
             runCatching {
                 for (m in atm.javaClass.methods) {
                     if (m.name == "resizeTask" && m.parameterTypes.size == 3 &&
@@ -1349,6 +1361,10 @@ class LaunchHostService(
             }
             runCatching {
                 atm.javaClass.getMethod("setFocusedRootTask", Int::class.javaPrimitiveType).invoke(atm, taskId)
+            }.onFailure {
+                runCatching {
+                    atm.javaClass.getMethod("setFocusedStack", Int::class.javaPrimitiveType).invoke(atm, taskId)
+                }
             }
             keepDisplayLandscape(targetDisplayId)
             true
@@ -1855,7 +1871,14 @@ class LaunchHostService(
     private fun callerContext(): Context? {
         cachedShellContext?.let { return it }
         initApplicationSharedMemoryIfNeeded()
-        val raw = injectedContext ?: systemContext() ?: return null
+        // On Android 10–13, Shizuku running as root (UID 0) injects the host app's package context
+        // (com.aamaker.app), which DisplayManagerService rejects because that package doesn't belong to UID 0.
+        // Prefer systemContext() when running as root outside Direct Mode.
+        val raw = if (!inProcess && Process.myUid() == 0) {
+            systemContext() ?: injectedContext
+        } else {
+            injectedContext ?: systemContext()
+        } ?: return null
         if (inProcess) {
             cachedShellContext = raw
             return raw

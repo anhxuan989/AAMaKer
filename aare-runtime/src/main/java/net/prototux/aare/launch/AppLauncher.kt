@@ -1,6 +1,7 @@
 package net.prototux.aare.launch
 
 import android.content.Context
+import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import android.view.Surface
@@ -65,17 +66,41 @@ class AppLauncher(private val context: Context, private val key: String = "launc
         if (priv.shizukuNeedsPermission) {
             runCatching { Shizuku.requestPermission(SHIZUKU_REQ_CODE) }
         }
+        val shizukuRootOldAndroid = isShizukuRootOnOldAndroid()
         val bridgeProvider = AareStandaloneBridgeRegistry.provider
         val transport: HelperTransport<ILaunchHost> = when {
-            priv.shizukuReady -> {
+            priv.shizukuReady && !shizukuRootOldAndroid -> {
                 val name = helperName(key)
                 ShizukuHelper(ShizukuHelper.args(context, LaunchHostService::class.java, name, tag = name), ILaunchHost.Stub::asInterface, remove = true)
             }
             bridgeProvider?.isAvailable(context) == true -> {
                 ExternalBridgeTransport(context, key)
             }
+            priv.rootUsable || Root.found() -> {
+                // On Android 10–13, drop from root to shell UID 2000 before app_process opens /dev/binder
+                // so DisplayManagerService allows creating a VirtualDisplay.
+                RootHelper(
+                    context,
+                    LaunchMain::class.java.name,
+                    LaunchMain.ACTION_HOST,
+                    listOf(context.packageName),
+                    ILaunchHost.Stub::asInterface,
+                    preferShellUid = true,
+                )
+            }
+            priv.shizukuReady -> {
+                val name = helperName(key)
+                ShizukuHelper(ShizukuHelper.args(context, LaunchHostService::class.java, name, tag = name), ILaunchHost.Stub::asInterface, remove = true)
+            }
             else -> {
-                RootHelper(context, LaunchMain::class.java.name, LaunchMain.ACTION_HOST, listOf(context.packageName), ILaunchHost.Stub::asInterface)
+                RootHelper(
+                    context,
+                    LaunchMain::class.java.name,
+                    LaunchMain.ACTION_HOST,
+                    listOf(context.packageName),
+                    ILaunchHost.Stub::asInterface,
+                    preferShellUid = true,
+                )
             }
         }
         return HelperBinding(transport) {
@@ -256,6 +281,16 @@ class AppLauncher(private val context: Context, private val key: String = "launc
         const val KEY_LOCATION = "location"
         /** The one-off fixed commands' ([command]): never a helper that hosts a display. */
         const val KEY_COMMAND = "command"
+
+        /**
+         * On Android 10–13 (API <= 33), Shizuku started with Root runs its user service as UID 0,
+         * and DisplayManagerService rejects createVirtualDisplay when the calling package doesn't
+         * match UID 0. Android 14+ allows it.
+         */
+        private fun isShizukuRootOnOldAndroid(): Boolean {
+            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) return false
+            return runCatching { Shizuku.pingBinder() && Shizuku.getUid() == 0 }.getOrDefault(false)
+        }
 
         /** Whether a privileged backend (Shizuku, Direct Mode, Local ADB, or Root) is available to run the launcher. */
         fun available(context: Context): Boolean {
