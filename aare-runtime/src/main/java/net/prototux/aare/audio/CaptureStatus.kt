@@ -23,7 +23,7 @@ object CaptureStatus {
         val env: CaptureOrder.Env get() = CaptureOrder.Env(
             privileged = privileged,
             shizuku = sdk >= S && shizukuRunning && shizukuAllowed,
-            root = sdk >= S && rootAllowed,
+            root = sdk >= Q && rootAllowed,
             playbackCapture = sdk >= Q && consent,
         )
     }
@@ -96,7 +96,7 @@ object CaptureStatus {
         fun setUp(r: Reason) = Entry(m, State.NEEDS_SETUP, r)
         fun none(r: Reason) = Entry(m, State.NOT_AVAILABLE, r)
         val root = when {
-            setup.sdk < S -> none(Reason.ANDROID_TOO_OLD)
+            setup.sdk < Q -> none(Reason.ANDROID_TOO_OLD)
             setup.rootAllowed -> null
             setup.rootFound -> setUp(Reason.ROOT_NOT_ALLOWED)
             else -> none(Reason.NOT_ROOTED)

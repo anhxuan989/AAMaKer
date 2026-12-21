@@ -63,10 +63,15 @@ class ShellAudioService : IShellAudio.Stub {
     @SuppressLint("MissingPermission", "WrongConstant")
     override fun start(sampleRate: Int, channels: Int): ParcelFileDescriptor? {
         stop()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         if (!HelperInput.pcm(sampleRate, channels)) { Log.w(TAG, "refused capture at $sampleRate Hz, $channels channels"); return null }
         // The su helper runs as root, which can't record the remote submix: see dropRootToShell.
-        runCatching { dropRootToShell() }.onFailure { Log.w(TAG, "could not drop to the shell uid", it); return null }
+        runCatching { dropRootToShell() }.onFailure { Log.w(TAG, "could not drop to target uid", it); return null }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            // On Android 10–11, UID 2000 lacks CAPTURE_AUDIO_OUTPUT; only UID 1000 (system) can capture REMOTE_SUBMIX.
+            if (Process.myUid() != SYSTEM_UID) return null
+            runCatching { actAsShellApp(systemContext()) }
+        }
         return try {
             val format = AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -74,12 +79,15 @@ class ShellAudioService : IShellAudio.Stub {
                 .setChannelMask(if (channels == 2) AudioFormat.CHANNEL_IN_STEREO else AudioFormat.CHANNEL_IN_MONO)
                 .build()
             val chunk = sampleRate / 50 * channels * 2
-            val r = AudioRecord.Builder()
-                .setContext(ShellContext(context ?: systemContext()))
+            val bufSize = maxOf(chunk * 8, AudioRecord.getMinBufferSize(sampleRate, format.channelMask, format.encoding))
+            val builder = AudioRecord.Builder()
                 .setAudioSource(MediaRecorder.AudioSource.REMOTE_SUBMIX)
                 .setAudioFormat(format)
-                .setBufferSizeInBytes(maxOf(chunk * 8, AudioRecord.getMinBufferSize(sampleRate, format.channelMask, format.encoding)))
-                .build()
+                .setBufferSizeInBytes(bufSize)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                builder.setContext(ShellContext(context ?: systemContext(), callerPackageForUid()))
+            }
+            val r = builder.build()
             r.startRecording()
             record = r
             val (read, write) = ParcelFileDescriptor.createPipe()
@@ -128,7 +136,10 @@ class ShellAudioService : IShellAudio.Stub {
     /** [startPolicy], throwing when the system refuses. Run as the process itself (see [asShell]). */
     internal fun openPolicy(key: Int, sampleRate: Int, channels: Int, usages: IntArray, volume: Int = AudioPolicyCapture.VOLUME_AS_IS): ParcelFileDescriptor = synchronized(policies) {
         stopPolicyLocked(key)
-        val ctx = ShellContext(context ?: systemContext())
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            runCatching { actAsShellApp(systemContext()) }
+        }
+        val ctx = ShellContext(context ?: systemContext(), callerPackageForUid())
         val handle = AudioPolicyCapture.open(ctx, shellAudioManager(ctx), usages, sampleRate, channels, policyLooper, recordContext = ctx, volume = volume)
         val stream = PolicyStream(handle)
         val (read, write) = ParcelFileDescriptor.createPipe()
@@ -292,28 +303,38 @@ internal fun describeFailure(e: Throwable): String {
 }
 
 internal const val SHELL_PACKAGE = "com.android.shell"
-private const val SHELL_UID = 2000
+internal const val SYSTEM_PACKAGE = "android"
+internal const val SHELL_UID = 2000
+internal const val SYSTEM_UID = 1000
+
+internal fun callerPackageForUid(uid: Int = Process.myUid()): String =
+    if (uid == SYSTEM_UID) SYSTEM_PACKAGE else SHELL_PACKAGE
 
 /**
- * Drops the su helper (uid 0) to the shell uid; any other uid is left as it is. Shizuku runs this
- * service as the shell (2000), which holds CAPTURE_AUDIO_OUTPUT and MODIFY_AUDIO_ROUTING; root
- * doesn't hold the first: it is checked against the recording uid, and being root isn't enough
- * (the audio policy's recorder is a remote-submix one too). Gid before uid; once dropped there's
- * no way back, which is fine: the helper only records audio from then on. Throws if refused.
+ * Drops the su helper (uid 0) to the target privileged uid; any other uid is left as it is.
+ * On Android 12+ (API 31+), shell (2000) holds CAPTURE_AUDIO_OUTPUT and MODIFY_AUDIO_ROUTING.
+ * On Android 10–11 (API 29–30), shell lacks them, so root drops to system (1000, package "android").
+ * Gid before uid; once dropped there's no way back. Throws if refused.
  */
 internal fun dropRootToShell() {
-    if (Process.myUid() == 0) { Os.setgid(SHELL_UID); Os.setuid(SHELL_UID) }
+    if (Process.myUid() == 0) {
+        val targetUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SHELL_UID else SYSTEM_UID
+        Os.setgid(targetUid)
+        Os.setuid(targetUid)
+    }
 }
 
 /**
- * Makes this helper process (root's or Shizuku's, run as the shell) report `com.android.shell` as
- * its application, the way scrcpy does: what Android builds without a context of ours (the audio
- * policy's recorder, AttributionSource.myAttributionSource) takes the process's package, otherwise
- * "android" (root's) or AARE's (Shizuku's), which Android 16's audio server refuses for the shell
- * uid ("invalid attr ... uid: 2000 ... packageName: ...").
+ * Makes this helper process report [pkg]/[uid] as its application, the way scrcpy does:
+ * what Android builds without a context of ours (the audio policy's recorder,
+ * AttributionSource.myAttributionSource) takes the process's package.
  */
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-internal fun actAsShellApp(systemContext: Context) {
+internal fun actAsShellApp(
+    systemContext: Context,
+    pkg: String = callerPackageForUid(),
+    uid: Int = Process.myUid(),
+) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
         HiddenApi.exempt("Landroid/app/ActivityThread", "Landroid/content/ContextWrapper;")
     val at = Class.forName("android.app.ActivityThread")
@@ -321,20 +342,23 @@ internal fun actAsShellApp(systemContext: Context) {
     val bindData = Class.forName("android.app.ActivityThread\$AppBindData")
     val data = bindData.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
     bindData.getDeclaredField("appInfo").apply { isAccessible = true }
-        .set(data, ApplicationInfo().apply { packageName = SHELL_PACKAGE; uid = SHELL_UID })
+        .set(data, ApplicationInfo().apply { packageName = pkg; this.uid = uid })
     at.getDeclaredField("mBoundApplication").apply { isAccessible = true }.set(thread, data)
     val app = Application()
     ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", Context::class.java).apply { isAccessible = true }
-        .invoke(app, ShellContext(systemContext))
+        .invoke(app, ShellContext(systemContext, pkg))
     at.getDeclaredField("mInitialApplication").apply { isAccessible = true }.set(thread, app)
 }
 
-/** A context that says "the shell", so what the helper records or plays is attributed to the uid running it. */
-internal class ShellContext(base: Context) : ContextWrapper(base) {
-    override fun getPackageName() = SHELL_PACKAGE
-    override fun getOpPackageName() = SHELL_PACKAGE
+/** A context that reports [pkg], so what the helper records or plays is attributed to the uid running it. */
+internal class ShellContext(
+    base: Context,
+    private val pkg: String = callerPackageForUid(),
+) : ContextWrapper(base) {
+    override fun getPackageName() = pkg
+    override fun getOpPackageName() = pkg
     override fun getApplicationContext(): Context = this
     @RequiresApi(Build.VERSION_CODES.S) // the framework asks for it from Android 12 only
     override fun getAttributionSource(): AttributionSource =
-        AttributionSource.Builder(Process.myUid()).setPackageName(SHELL_PACKAGE).build()
+        AttributionSource.Builder(Process.myUid()).setPackageName(pkg).build()
 }

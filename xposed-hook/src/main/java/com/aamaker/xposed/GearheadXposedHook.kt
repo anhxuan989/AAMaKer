@@ -102,6 +102,7 @@ class GearheadXposedHook : IXposedHookLoadPackage {
         }
 
         if (pkgName == MAPS_PACKAGE) {
+            hookThirdPartyVirtualDisplayKeepAwake(lpparam)
             hookAareHostValidator(lpparam)
             hookAareMapsCaptureVideoOutput(lpparam)
             return

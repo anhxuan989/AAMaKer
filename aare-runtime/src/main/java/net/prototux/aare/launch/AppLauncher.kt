@@ -258,11 +258,20 @@ class AppLauncher(private val context: Context, private val key: String = "launc
      * are the same two calls for a [LaunchSession], which keeps the others away by its queue and
      * must still have the helper to give up on a stop that hangs.
      */
-    fun release() {
+    fun release(keepPhoneDark: Boolean = false) {
         val b = synchronized(lock) { binding.also { binding = null } } ?: return
-        b.current?.let { h -> runCatching { h.stop() } }
+        b.current?.let { h ->
+            if (keepPhoneDark) {
+                runCatching { h.stopForSwitch(true) }.onFailure { runCatching { h.stop() } }
+            } else {
+                runCatching { h.stop() }
+            }
+        }
         b.release()
     }
+
+    /** Restores physical phone screen power mode when the Car OS session ends. */
+    fun restorePhonePanel(): Boolean = runCatching { host?.restorePhonePanel(); host != null }.getOrDefault(false)
 
     /** [release]'s first half alone, for a caller that bounds its wait ([LaunchSession]): a helper that hangs keeps this waiting. */
     override fun stop() { runCatching { host?.stop() } }
@@ -330,6 +339,9 @@ class AppLauncher(private val context: Context, private val key: String = "launc
 
         /** Hides [pkg]'s voice session (when it is the active voice service's) through [command]. */
         fun hideVoiceSession(context: Context, pkg: String): Boolean = command(context) { it.hideVoiceSession(pkg) }
+
+        /** Restores physical phone screen power mode when the Car OS session ends. */
+        fun restorePhonePanel(context: Context): Boolean = command(context) { it.restorePhonePanel() }
 
         /** The longest part of a key kept readable in [helperName]; the hash tells longer ones apart. */
         internal const val NAME_LENGTH = 64

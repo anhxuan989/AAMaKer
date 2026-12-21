@@ -251,7 +251,8 @@ internal fun FloatingBubbleOverlay(
         onDispose {
             alive.set(false)
             glBridge.release()
-            Thread { launcher.release() }.apply { isDaemon = true }.start()
+            val keepPhoneDark = !runtime.disconnecting
+            Thread { launcher.release(keepPhoneDark = keepPhoneDark) }.apply { isDaemon = true }.start()
         }
     }
 

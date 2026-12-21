@@ -144,7 +144,8 @@ internal fun StandaloneAppScreen(
             disposed = true
             runtime.unregisterScreenBack(appId, back)
             runtime.standaloneViews.remove(packageName)
-            Thread { launcher.release() }.apply { isDaemon = true }.start()
+            val keepPhoneDark = !runtime.disconnecting
+            Thread { launcher.release(keepPhoneDark = keepPhoneDark) }.apply { isDaemon = true }.start()
         }
     }
 
@@ -347,7 +348,7 @@ internal fun LaunchedAppSurface(
                                     -1
                                 }
                                 if (!shown.get()) {
-                                    launcher.release()
+                                    launcher.release(keepPhoneDark = true)
                                     return@Thread
                                 }
                                 if (id < 0) {

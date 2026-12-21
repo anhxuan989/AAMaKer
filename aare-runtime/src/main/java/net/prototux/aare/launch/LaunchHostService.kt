@@ -90,6 +90,8 @@ class LaunchHostService(
     @Volatile private var keyboardInCar = false
     @Volatile private var displayWakeLock: PowerManager.WakeLock? = null
     @Volatile private var phoneBrightWakeLock: PowerManager.WakeLock? = null
+    @Volatile private var activePackage: String = ""
+    @Volatile private var powerController: LaunchPanelPowerController? = null
     private var screenOffReceiver: BroadcastReceiver? = null
     private var receiverContext: Context? = null
     private var cachedShellContext: Context? = null
@@ -138,6 +140,7 @@ class LaunchHostService(
         displayId = id
         baseWidth = safeW
         baseHeight = safeH
+        activePackage = packageName
         droppedLogged = false
         keepDisplayLandscape(id)
         keyboard(id, keyboardInCar)
@@ -145,9 +148,10 @@ class LaunchHostService(
         whitelistPackageForBackground(packageName)
         if (!launchOrMovePackageToDisplay(ctx, packageName, id)) {
             Log.w(TAG, "created display $id but could not launch $packageName on it")
-            stop()
+            stopForSwitch(true)
             return LaunchCode.NOT_STARTED
         }
+        powerController?.reassertBlankAfterLaunch()
         nudgeDisplayComposite(ctx, vd)
         return id
     }
@@ -178,6 +182,7 @@ class LaunchHostService(
         displayId = id
         baseWidth = safeW
         baseHeight = safeH
+        activePackage = packageName
         droppedLogged = false
         keepDisplayLandscape(id)
         keyboard(id, keyboardInCar)
@@ -186,6 +191,7 @@ class LaunchHostService(
         if (!launchDrivingNavOnDisplay(ctx, packageName, id)) {
             Log.w(TAG, "created display $id but could not launch driving nav for $packageName")
         }
+        powerController?.reassertBlankAfterLaunch()
         nudgeDisplayComposite(ctx, vd)
         return id
     }
@@ -214,6 +220,7 @@ class LaunchHostService(
         displayId = id
         baseWidth = safeW
         baseHeight = safeH
+        activePackage = packageName
         keepDisplayLandscape(id)
         keyboard(id, keyboardInCar)
         ensureDisplayAwake(ctx, id, keepPhoneAwakeToo = keepDisplayAwake || !hasOwnDisplayGroup(id))
@@ -221,6 +228,7 @@ class LaunchHostService(
         if (!attachOrResumeNavigationOnDisplay(ctx, packageName, id)) {
             Log.w(TAG, "created display $id but could not attach active navigation for $packageName")
         }
+        powerController?.reassertBlankAfterLaunch()
         nudgeDisplayComposite(ctx, vd)
         return id
     }
@@ -294,6 +302,7 @@ class LaunchHostService(
         displayId = id
         baseWidth = safeW
         baseHeight = safeH
+        activePackage = packageName
         droppedLogged = false
         keepDisplayLandscape(id)
         keyboard(id, keyboardInCar)
@@ -342,6 +351,9 @@ class LaunchHostService(
         val dt = if (downTime > 0L) downTime else now
         val et = if (eventTime >= dt) eventTime else now
         val masked = action and MotionEvent.ACTION_MASK
+        if (masked == MotionEvent.ACTION_DOWN) {
+            powerController?.onCarInteraction()
+        }
         val actionIndex = (action and MotionEvent.ACTION_POINTER_INDEX_MASK) ushr MotionEvent.ACTION_POINTER_INDEX_SHIFT
 
         var usedMask = 0
@@ -376,6 +388,9 @@ class LaunchHostService(
     override fun key(eventTime: Long, action: Int, keyCode: Int) {
         val target = displayId.takeIf { display != null && it >= 0 } ?: return dropped("key")
         if (!HelperInput.key(action, keyCode, KeyEvent.getMaxKeyCode())) { Log.w(TAG, "refused key $keyCode ($action)"); return }
+        if (action == KeyEvent.ACTION_DOWN) {
+            powerController?.onCarInteraction()
+        }
         val now = SystemClock.uptimeMillis()
         val et = if (eventTime > 0L) eventTime else now
         val ev = KeyEvent(et, et, action, keyCode, 0, 0, -1, 0, 0, SOURCE_KEYBOARD)
@@ -428,13 +443,156 @@ class LaunchHostService(
         }
     }.onFailure { Log.w(TAG, "focus hand-back failed: ${(it.cause ?: it).message}") }
 
+    private fun focusOtherAareDisplayOnly(id: Int) = runCatching {
+        val dm = callerContext()?.let { resolveDisplayManager(it) } ?: return@runCatching
+        val otherId = dm.displays?.firstOrNull { d ->
+            d.displayId != id && d.displayId > Display.DEFAULT_DISPLAY && d.isValid && d.name.startsWith("AARE-")
+        }?.displayId ?: return@runCatching
+        val atm = resolveActivityTaskManager()
+        if (atm != null) {
+            runCatching { atm.javaClass.getMethod("focusTopTask", Int::class.javaPrimitiveType).invoke(atm, otherId) }
+        }
+        runCatching {
+            val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "window") as IBinder
+            val wm = Class.forName("android.view.IWindowManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)
+            wm.javaClass.getMethod("moveDisplayToTopIfAllowed", Int::class.javaPrimitiveType).invoke(wm, otherId)
+        }
+    }
+
+    private fun findTopTaskIdOnDefaultDisplay(atm: Any, excludePkg: String): Int {
+        // 1. Inspect root tasks / stacks first so HOME launcher tasks are included reliably
+        val infos = runCatching {
+            atm.javaClass.getMethod("getAllRootTaskInfos").invoke(atm) as? List<*>
+        }.recoverCatching {
+            atm.javaClass.getMethod("getAllStackInfos").invoke(atm) as? List<*>
+        }.getOrNull().orEmpty()
+        for (info in infos) {
+            if (info == null) continue
+            if (readTaskDisplayId(info) != Display.DEFAULT_DISPLAY) continue
+            if (!readTaskVisible(info)) continue
+            val topActivity = readFieldFromHierarchy(info, "topActivity") as? ComponentName
+            val topPkg = topActivity?.packageName
+            if (excludePkg.isNotBlank() && topPkg == excludePkg) continue
+            val tid = (readFieldFromHierarchy(info, "taskId") as? Int)
+                ?: (readFieldFromHierarchy(info, "childTaskIds") as? IntArray)?.lastOrNull()
+                ?: (readFieldFromHierarchy(info, "taskIds") as? IntArray)?.lastOrNull()
+                ?: -1
+            if (tid > 0) return tid
+        }
+        // 2. Fallback: getTasks
+        val tasks = runCatching {
+            atm.javaClass.getMethod("getTasks", Int::class.javaPrimitiveType).invoke(atm, 20) as? List<*>
+        }.getOrNull().orEmpty()
+        for (task in tasks) {
+            if (task == null) continue
+            if (readTaskDisplayId(task) != Display.DEFAULT_DISPLAY) continue
+            val topActivity = readFieldFromHierarchy(task, "topActivity") as? ComponentName
+            if (excludePkg.isNotBlank() && topActivity?.packageName == excludePkg) continue
+            val tid = (readFieldFromHierarchy(task, "taskId") as? Int) ?: -1
+            if (tid > 0) return tid
+        }
+        return -1
+    }
+
+    private fun findTopPackageOnDefaultDisplay(atm: Any): String? {
+        val infos = runCatching {
+            atm.javaClass.getMethod("getAllRootTaskInfos").invoke(atm) as? List<*>
+        }.recoverCatching {
+            atm.javaClass.getMethod("getAllStackInfos").invoke(atm) as? List<*>
+        }.getOrNull().orEmpty()
+        for (info in infos) {
+            if (info == null) continue
+            if (readTaskDisplayId(info) != Display.DEFAULT_DISPLAY) continue
+            if (!readTaskVisible(info)) continue
+            val topActivity = readFieldFromHierarchy(info, "topActivity") as? ComponentName
+            if (topActivity != null) return topActivity.packageName
+        }
+        return null
+    }
+
+    private fun hideMigratedTaskFromPhoneForeground(
+        ctx: Context?,
+        atm: Any,
+        oldPkg: String,
+        phoneTopBeforeTaskId: Int,
+    ) {
+        val noAnimOpts = if (ctx != null) {
+            runCatching { ActivityOptions.makeCustomAnimation(ctx, 0, 0) }
+                .getOrElse { ActivityOptions.makeBasic() }
+        } else {
+            ActivityOptions.makeBasic()
+        }.apply {
+            setLaunchDisplayId(Display.DEFAULT_DISPLAY)
+        }.toBundle()
+
+        // 1. Restore the task that was previously on top of Display 0 without user action or animation
+        if (phoneTopBeforeTaskId > 0) {
+            runCatching {
+                val am = ActivityManager::class.java.getMethod("getService").invoke(null)
+                val moveMethod = am?.javaClass?.methods?.firstOrNull {
+                    it.name == "moveTaskToFront" && it.parameterTypes.size >= 4
+                }
+                if (moveMethod != null) {
+                    val p = moveMethod.parameterTypes
+                    when (p.size) {
+                        5 -> moveMethod.invoke(am, null, if (inProcess) (ctx?.packageName ?: SHELL_PKG) else SHELL_PKG, phoneTopBeforeTaskId, 2, noAnimOpts)
+                        4 -> moveMethod.invoke(am, null, if (inProcess) (ctx?.packageName ?: SHELL_PKG) else SHELL_PKG, phoneTopBeforeTaskId, 2)
+                    }
+                }
+            }
+        }
+
+        // 2. If oldPkg is still the visible top package on Display 0, quietly bring Home to front
+        val topAfter = findTopPackageOnDefaultDisplay(atm)
+        if (topAfter == oldPkg || phoneTopBeforeTaskId <= 0) {
+            if (ctx != null) {
+                val homeIntent = Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                runCatching { startOn(ctx, homeIntent, noAnimOpts) }
+            }
+        }
+    }
+
     override fun keyboardInCar(inCar: Boolean) {
         keyboardInCar = inCar
+        powerController?.setKeepPhoneLitForIme(!inCar)
         displayId.takeIf { display != null && it >= 0 }?.let { keyboard(it, inCar) }
     }
 
-    override fun stop() {
+    override fun stop() = stopInternal(keepPhoneDark = false)
+
+    override fun stopForSwitch(keepPhoneDark: Boolean) = stopInternal(keepPhoneDark = keepPhoneDark)
+
+    override fun restorePhonePanel() {
+        setSharedPanelOff(false)
+        powerController?.disarm(restorePanelOn = true)
+        callerContext()?.let { ctx ->
+            ensurePowerController(ctx)?.forceRestorePhysicalPanelNow()
+        }
+    }
+
+    private fun stopInternal(keepPhoneDark: Boolean) {
+        val oldId = displayId
+        val oldPkg = activePackage
+        val vd = display
+        val ctx = callerContext()
+        display = null
+        displayId = -1
+        activePackage = ""
         publishFloatingDisplayHint("none", -1)
+
+        val atm = if (vd != null && oldId > 0) resolveActivityTaskManager() else null
+        val phoneTopBefore = if (keepPhoneDark && atm != null) findTopTaskIdOnDefaultDisplay(atm, excludePkg = oldPkg) else -1
+        val wasPkgOnThisDisplay = keepPhoneDark && atm != null && oldPkg.isNotBlank() && findRunningTask(atm, oldPkg)?.displayId == oldId
+
+        if (keepPhoneDark) {
+            powerController?.prepareForSwitchAndDisarm()
+        } else {
+            setSharedPanelOff(false)
+            powerController?.disarm(restorePanelOn = true)
+        }
+
         screenOffReceiver?.let { receiver ->
             receiverContext?.let { context -> runCatching { context.unregisterReceiver(receiver) } }
         }
@@ -444,13 +602,31 @@ class LaunchHostService(
         displayWakeLock = null
         phoneBrightWakeLock?.let { lock -> runCatching { if (lock.isHeld) lock.release() } }
         phoneBrightWakeLock = null
-        display?.let { focusPhone(displayId); runCatching { it.release() } }
-        display = null
-        displayId = -1
+
+        if (vd != null) {
+            if (keepPhoneDark) {
+                focusOtherAareDisplayOnly(oldId)
+            } else {
+                focusPhone(oldId)
+            }
+            runCatching { vd.release() }
+            if (wasPkgOnThisDisplay && atm != null) {
+                val migrated = findRunningTask(atm, oldPkg)
+                if (migrated != null && migrated.displayId == Display.DEFAULT_DISPLAY && !migrated.isPinnedPip) {
+                    hideMigratedTaskFromPhoneForeground(ctx, atm, oldPkg, phoneTopBefore)
+                }
+            }
+            if (keepPhoneDark) {
+                powerController?.ensureDarkPulseIfSharedOff()
+            }
+        }
     }
 
     override fun destroy() {
-        stop()
+        val shouldRestore = !isSharedPanelOffSet()
+        stopInternal(keepPhoneDark = !shouldRestore)
+        powerController?.shutdown(restorePanelOn = shouldRestore)
+        powerController = null
         nudgeThread?.quitSafely()
         nudgeThread = null
         nudgeHandler = null
@@ -577,7 +753,12 @@ class LaunchHostService(
     @SuppressLint("BlockedPrivateApi")
     @Suppress("DEPRECATION")
     private fun ensureDisplayAwake(ctx: Context, id: Int, keepPhoneAwakeToo: Boolean) {
-        // Power on the virtual display explicitly
+        val controller = ensurePowerController(ctx)
+        if (controller != null) {
+            controller.arm(displayId = id, keepAwake = keepPhoneAwakeToo, keepPhoneLitForIme = !keyboardInCar)
+            return
+        }
+        // Minimal fallback if HandlerThread could not be created
         runCatching {
             val dmBinder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, Context.DISPLAY_SERVICE) as? IBinder
             if (dmBinder != null) {
@@ -589,42 +770,642 @@ class LaunchHostService(
                 }
             }
         }
+    }
 
-        val pm = runCatching {
+    @Synchronized
+    private fun ensurePowerController(ctx: Context): LaunchPanelPowerController? {
+        powerController?.let { return it }
+        val created = runCatching { LaunchPanelPowerController(ctx) }.getOrNull()
+        powerController = created
+        return created
+    }
+
+    /**
+     * Keeps VirtualDisplay apps alive at 60 FPS when the physical phone screen turns off,
+     * especially on Android 10–12 where VirtualDisplay shares Display Group 0 with the phone
+     * and lacks FLAG_ALWAYS_UNLOCKED / FLAG_OWN_DISPLAY_GROUP.
+     */
+    @Suppress("DEPRECATION")
+    private inner class LaunchPanelPowerController(private val hostCtx: Context) {
+        private val watchIntervalMs = 400L
+        private val autoBlankDelayMs = 10_000L
+        private val manualWakeGraceMs = 30_000L
+        private val wakeSettleMs = 2_500L
+        private val fightBlanks = 3
+        private val fightWindowMs = 10_000L
+        private val powerModeOff = 0
+        private val powerModeNormal = 2
+
+        private val powerThread = HandlerThread("aare-panel-power").apply { start() }
+        private val handler = Handler(powerThread.looper)
+        private val dm: DisplayManager? = resolveDisplayManager(hostCtx)
+        private val pm: PowerManager? = runCatching {
             if (!inProcess && Process.myUid() == Process.SHELL_UID) {
-                ctx.createPackageContext(SHELL_PKG, 0).getSystemService(PowerManager::class.java)
+                hostCtx.createPackageContext(SHELL_PKG, 0).getSystemService(PowerManager::class.java)
             } else null
-        }.getOrNull() ?: ctx.getSystemService(PowerManager::class.java)
+        }.getOrNull() ?: hostCtx.getSystemService(PowerManager::class.java)
 
-        if (pm != null) {
-            // Per-display WakeLock (Android 13+)
+        private val tagPrefix = if (!inProcess && Process.myUid() == Process.SHELL_UID) SHELL_PKG else "aare"
+        private val brightWakeLock: PowerManager.WakeLock? = runCatching {
+            pm?.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK,
+                "$tagPrefix:panel_bright",
+            )?.apply { setReferenceCounted(false) }
+        }.getOrNull()
+        private val dimWakeLock: PowerManager.WakeLock? = runCatching {
+            pm?.newWakeLock(
+                PowerManager.SCREEN_DIM_WAKE_LOCK,
+                "$tagPrefix:panel_dim",
+            )?.apply { setReferenceCounted(false) }
+        }.getOrNull()
+        private var heldWakeLock: PowerManager.WakeLock? = null
+        private var perDisplayWakeLock: PowerManager.WakeLock? = null
+
+        @Volatile private var active = false
+        @Volatile private var keepAwake = false
+        @Volatile private var targetDisplayId = -1
+        @Volatile private var keepPhoneLitForIme = false
+        @Volatile private var panelOffMode = false
+        @Volatile private var surfaceControlBlanked = false
+        @Volatile private var panelFightsOff = false
+
+        private val blankTimestamps = LongArray(fightBlanks)
+        private var blankCount = 0
+        private var settleUntilMs = 0L
+
+        private var reflectionChecked = false
+        private var idmInstance: Any? = null
+        private var requestDisplayPowerMethod: Method? = null
+        private var setDisplayPowerModeMethod: Method? = null
+        private var physicalDisplayTokenCached: IBinder? = null
+        private var iwmInstance: Any? = null
+        private var dismissKeyguardMethod: Method? = null
+        private var screenOffRegistered = false
+        private var displayListenerRegistered = false
+
+        private val displayListener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY && active && keepAwake && panelOffMode && !keepPhoneLitForIme && !panelFightsOff) {
+                    enforceBlankPulse()
+                }
+            }
+        }
+
+        private val screenOffRx = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF && active && keepAwake) {
+                    handler.post { enforceDesiredState() }
+                }
+            }
+        }
+
+        private val watchRunnable = object : Runnable {
+            override fun run() {
+                if (!active || !keepAwake) return
+                enforceDesiredState()
+                if (active && keepAwake) {
+                    handler.postDelayed(this, watchIntervalMs)
+                }
+            }
+        }
+
+        private val autoBlankRunnable = Runnable {
+            if (active && keepAwake && !keepPhoneLitForIme && !panelOffMode && !panelFightsOff) {
+                panelOffMode = true
+                setSharedPanelOff(true)
+                settleUntilMs = SystemClock.uptimeMillis() + wakeSettleMs
+                acquireTargetWakeLock()
+                setPhysicalPanelPower(off = true)
+                ensureVirtualDisplayAwakeInternal()
+            }
+        }
+
+        private fun enforceBlankPulse() {
+            if (!panelOffMode || keepPhoneLitForIme || panelFightsOff) return
+            setPhysicalPanelPower(off = true)
+            handler.postDelayed({
+                if (active && keepAwake && panelOffMode && !keepPhoneLitForIme && !panelFightsOff) {
+                    setPhysicalPanelPower(off = true)
+                }
+            }, 120L)
+            handler.postDelayed({
+                if (active && keepAwake && panelOffMode && !keepPhoneLitForIme && !panelFightsOff) {
+                    setPhysicalPanelPower(off = true)
+                }
+            }, 320L)
+        }
+
+        fun reassertBlankAfterLaunch() {
+            handler.post {
+                if (panelOffMode || isSharedPanelOffSet()) {
+                    panelOffMode = true
+                    setSharedPanelOff(true)
+                    enforceBlankPulse()
+                }
+            }
+        }
+
+        fun ensureDarkPulseIfSharedOff() {
+            if (isSharedPanelOffSet()) {
+                handler.post { setPhysicalPanelPower(off = true) }
+            }
+        }
+
+        fun forceRestorePhysicalPanelNow() {
+            setSharedPanelOff(false)
+            setPhysicalPanelPower(off = false)
+        }
+
+        fun arm(displayId: Int, keepAwake: Boolean, keepPhoneLitForIme: Boolean) {
+            handler.post {
+                this.targetDisplayId = displayId
+                this.active = displayId > 0
+                this.keepAwake = keepAwake
+                this.keepPhoneLitForIme = keepPhoneLitForIme
+
+                if (!active) {
+                    disarmInternal(restorePanelOn = !isSharedPanelOffSet())
+                    return@post
+                }
+
+                val inheritDark = !keepPhoneLitForIme && !panelFightsOff && (
+                    panelOffMode ||
+                        isSharedPanelOffSet() ||
+                        pm?.isInteractive == false ||
+                        dm?.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_OFF
+                    )
+                if (inheritDark) {
+                    panelOffMode = true
+                    setSharedPanelOff(true)
+                    settleUntilMs = SystemClock.uptimeMillis() + wakeSettleMs
+                    setPhysicalPanelPower(off = true)
+                }
+
+                ensureVirtualDisplayAwakeInternal()
+                if (!keepAwake) return@post
+
+                registerScreenOffReceiverIfNeeded()
+                registerDisplayListenerIfNeeded()
+                if (keepPhoneLitForIme && panelOffMode) {
+                    panelOffMode = false
+                    surfaceControlBlanked = false
+                    setSharedPanelOff(false)
+                    setPhysicalPanelPower(off = false)
+                }
+                enforceDesiredState()
+                handler.removeCallbacks(watchRunnable)
+                handler.postDelayed(watchRunnable, watchIntervalMs)
+                if (!keepPhoneLitForIme && !panelOffMode && !panelFightsOff) {
+                    handler.removeCallbacks(autoBlankRunnable)
+                    handler.postDelayed(autoBlankRunnable, autoBlankDelayMs)
+                }
+            }
+        }
+
+        fun setKeepPhoneLitForIme(lit: Boolean) {
+            handler.post {
+                keepPhoneLitForIme = lit
+                if (!active || !keepAwake) return@post
+                if (lit && panelOffMode) {
+                    panelOffMode = false
+                    surfaceControlBlanked = false
+                    setSharedPanelOff(false)
+                    handler.removeCallbacks(autoBlankRunnable)
+                    acquireTargetWakeLock()
+                    setPhysicalPanelPower(off = false)
+                } else if (!lit && !panelOffMode && !panelFightsOff) {
+                    handler.removeCallbacks(autoBlankRunnable)
+                    handler.postDelayed(autoBlankRunnable, autoBlankDelayMs)
+                }
+            }
+        }
+
+        fun onCarInteraction() {
+            if (!active || !keepAwake) return
+            handler.post {
+                if (pm?.isInteractive == false) {
+                    if (!keepPhoneLitForIme && !panelFightsOff) {
+                        panelOffMode = true
+                        setSharedPanelOff(true)
+                        settleUntilMs = SystemClock.uptimeMillis() + wakeSettleMs
+                        setPhysicalPanelPower(off = true)
+                    }
+                    acquireTargetWakeLock()
+                    wakeUpSystemInternal()
+                    if (panelOffMode) enforceBlankPulse()
+                    dismissKeyguardInternal()
+                    refocusActiveAppOnDisplay()
+                }
+                ensureVirtualDisplayAwakeInternal()
+            }
+        }
+
+        fun prepareForSwitchAndDisarm() {
+            val shouldStayDark = panelOffMode ||
+                isSharedPanelOffSet() ||
+                pm?.isInteractive == false ||
+                dm?.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_OFF
+            if (shouldStayDark) {
+                setSharedPanelOff(true)
+                setPhysicalPanelPower(off = true)
+            }
+            handler.post { disarmInternal(restorePanelOn = false) }
+        }
+
+        fun disarm(restorePanelOn: Boolean = true) {
+            handler.post { disarmInternal(restorePanelOn = restorePanelOn) }
+        }
+
+        fun shutdown(restorePanelOn: Boolean = true) {
+            val latch = CountDownLatch(1)
+            handler.post {
+                try {
+                    disarmInternal(restorePanelOn = restorePanelOn)
+                } finally {
+                    latch.countDown()
+                }
+            }
+            runCatching { latch.await(600L, TimeUnit.MILLISECONDS) }
+            runCatching { powerThread.quitSafely() }
+        }
+
+        private fun disarmInternal(restorePanelOn: Boolean) {
+            active = false
+            keepAwake = false
+            targetDisplayId = -1
+            handler.removeCallbacks(watchRunnable)
+            handler.removeCallbacks(autoBlankRunnable)
+            unregisterScreenOffReceiver()
+            unregisterDisplayListener()
+            if (restorePanelOn) {
+                panelOffMode = false
+                surfaceControlBlanked = false
+                panelFightsOff = false
+                blankCount = 0
+                setSharedPanelOff(false)
+                setPhysicalPanelPower(off = false)
+            }
+            releaseHeldWakeLock()
             runCatching {
-                val method = PowerManager::class.java.getMethod(
-                    "newWakeLock",
-                    Int::class.javaPrimitiveType,
-                    String::class.java,
-                    Int::class.javaPrimitiveType,
-                )
-                val lock = method.invoke(
-                    pm,
-                    PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                    "$SHELL_PKG:aare_vd_$id",
-                    id,
-                ) as? PowerManager.WakeLock
-                lock?.setReferenceCounted(false)
-                lock?.acquire()
-                displayWakeLock = lock
+                if (perDisplayWakeLock?.isHeld == true) perDisplayWakeLock?.release()
+            }
+            perDisplayWakeLock = null
+        }
+
+        private fun registerDisplayListenerIfNeeded() {
+            if (displayListenerRegistered) return
+            runCatching {
+                dm?.registerDisplayListener(displayListener, handler)
+                displayListenerRegistered = true
+            }
+        }
+
+        private fun unregisterDisplayListener() {
+            if (!displayListenerRegistered) return
+            runCatching { dm?.unregisterDisplayListener(displayListener) }
+            displayListenerRegistered = false
+        }
+
+        private fun registerScreenOffReceiverIfNeeded() {
+            if (screenOffRegistered) return
+            runCatching {
+                val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+                if (Build.VERSION.SDK_INT >= 33) {
+                    hostCtx.registerReceiver(screenOffRx, filter, Context.RECEIVER_EXPORTED)
+                } else {
+                    @Suppress("UnspecifiedRegisterReceiverFlag")
+                    hostCtx.registerReceiver(screenOffRx, filter)
+                }
+                screenOffRegistered = true
+            }
+        }
+
+        private fun unregisterScreenOffReceiver() {
+            if (!screenOffRegistered) return
+            runCatching { hostCtx.unregisterReceiver(screenOffRx) }
+            screenOffRegistered = false
+        }
+
+        private fun enforceDesiredState() {
+            if (!active || !keepAwake) return
+            val interactive = pm?.isInteractive ?: true
+            val now = SystemClock.uptimeMillis()
+
+            if (!interactive) {
+                if (panelOffMode && now > settleUntilMs) {
+                    // Panel was ALREADY blanked and user pressed Power button -> wake phone screen ON!
+                    panelOffMode = false
+                    surfaceControlBlanked = false
+                    setSharedPanelOff(false)
+                    acquireTargetWakeLock()
+                    setPhysicalPanelPower(off = false)
+                    wakeUpSystemInternal()
+                    ensureVirtualDisplayAwakeInternal()
+                    if (!keepPhoneLitForIme && !panelFightsOff) {
+                        handler.removeCallbacks(autoBlankRunnable)
+                        handler.postDelayed(autoBlankRunnable, manualWakeGraceMs)
+                    }
+                    return
+                }
+
+                // Phone screen was ON and user pressed Power button (or system timed out) ->
+                // blank physical panel and keep VirtualDisplay awake!
+                handler.removeCallbacks(autoBlankRunnable)
+                if (!keepPhoneLitForIme && !panelFightsOff) {
+                    panelOffMode = true
+                    setSharedPanelOff(true)
+                    settleUntilMs = now + wakeSettleMs
+                    setPhysicalPanelPower(off = true)
+                }
+                releaseHeldWakeLock()
+                acquireTargetWakeLock()
+                wakeUpSystemInternal()
+                if (panelOffMode) enforceBlankPulse()
+                dismissKeyguardInternal()
+                ensureVirtualDisplayAwakeInternal()
+                refocusActiveAppOnDisplay()
+
+                handler.postDelayed({
+                    if (active && keepAwake) {
+                        if (panelOffMode) setPhysicalPanelPower(off = true)
+                        if (pm?.isInteractive == false) {
+                            acquireTargetWakeLock()
+                            wakeUpSystemInternal()
+                        }
+                        if (panelOffMode) setPhysicalPanelPower(off = true)
+                        dismissKeyguardInternal()
+                        ensureVirtualDisplayAwakeInternal()
+                        refocusActiveAppOnDisplay()
+                    }
+                }, 130L)
+                return
             }
 
-            if (keepPhoneAwakeToo) {
+            acquireTargetWakeLock()
+            ensureVirtualDisplayAwakeInternal()
+
+            if (panelOffMode && !keepPhoneLitForIme && !panelFightsOff && !surfaceControlBlanked) {
+                val d = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+                if (d != null && d.state != Display.STATE_OFF) {
+                    if (now >= settleUntilMs) {
+                        blankTimestamps[blankCount % fightBlanks] = now
+                        blankCount++
+                        if (blankCount >= fightBlanks &&
+                            now - blankTimestamps[blankCount % fightBlanks] < fightWindowMs
+                        ) {
+                            panelFightsOff = true
+                            panelOffMode = false
+                            setSharedPanelOff(false)
+                            acquireTargetWakeLock()
+                            setPhysicalPanelPower(off = false)
+                            return
+                        }
+                    }
+                    if (!setPhysicalPanelPower(off = true)) {
+                        panelFightsOff = true
+                        panelOffMode = false
+                        setSharedPanelOff(false)
+                    }
+                }
+            }
+        }
+
+        private fun acquireTargetWakeLock() {
+            val target = if (panelOffMode && !panelFightsOff && !keepPhoneLitForIme) {
+                brightWakeLock ?: dimWakeLock
+            } else {
+                dimWakeLock ?: brightWakeLock
+            } ?: return
+            if (heldWakeLock === target && target.isHeld) return
+            runCatching { target.acquire() }
+            if (heldWakeLock != null && heldWakeLock !== target) {
+                runCatching { heldWakeLock?.release() }
+            }
+            heldWakeLock = target
+        }
+
+        private fun releaseHeldWakeLock() {
+            runCatching {
+                if (heldWakeLock?.isHeld == true) heldWakeLock?.release()
+            }
+            heldWakeLock = null
+        }
+
+        private fun ensureReflection() {
+            if (reflectionChecked) return
+            reflectionChecked = true
+            exemptHiddenApis()
+
+            runCatching {
+                val global = Class.forName("android.hardware.display.DisplayManagerGlobal")
+                    .getMethod("getInstance")
+                    .invoke(null)
+                val dmField = global.javaClass.getDeclaredField("mDm").apply { isAccessible = true }
+                val idm = dmField.get(global)
+                idmInstance = idm
+                requestDisplayPowerMethod = idm?.javaClass?.methods?.firstOrNull {
+                    it.name == "requestDisplayPower" && it.parameterTypes.size == 2
+                }?.apply { isAccessible = true }
+            }
+
+            runCatching {
+                val sc = Class.forName("android.view.SurfaceControl")
+                setDisplayPowerModeMethod = sc.getDeclaredMethod(
+                    "setDisplayPowerMode",
+                    IBinder::class.java,
+                    Int::class.javaPrimitiveType,
+                ).apply { isAccessible = true }
+                physicalDisplayTokenCached = resolvePhysicalDisplayToken(sc)
+            }
+
+            runCatching {
+                val binder = Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String::class.java)
+                    .invoke(null, Context.WINDOW_SERVICE) as? IBinder
+                if (binder != null) {
+                    val wm = Class.forName("android.view.IWindowManager\$Stub")
+                        .getMethod("asInterface", IBinder::class.java)
+                        .invoke(null, binder)
+                    iwmInstance = wm
+                    dismissKeyguardMethod = wm?.javaClass?.methods?.firstOrNull {
+                        it.name == "dismissKeyguard"
+                    }?.apply { isAccessible = true }
+                }
+            }
+        }
+
+        private fun resolvePhysicalDisplayToken(scClass: Class<*>): IBinder? {
+            // Android 10–13: SurfaceControl.getInternalDisplayToken() / getPhysicalDisplayToken(id)
+            runCatching {
+                val m = scClass.getDeclaredMethod("getInternalDisplayToken").apply { isAccessible = true }
+                (m.invoke(null) as? IBinder)?.let { return it }
+            }
+            runCatching {
+                val getIds = scClass.getDeclaredMethod("getPhysicalDisplayIds").apply { isAccessible = true }
+                val ids = getIds.invoke(null) as? LongArray
+                val firstId = ids?.firstOrNull() ?: 0L
+                val getTok = scClass.getDeclaredMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType).apply {
+                    isAccessible = true
+                }
+                (getTok.invoke(null, firstId) as? IBinder)?.let { return it }
+            }
+            // Android 14+: DisplayControl fallback
+            return runCatching {
+                runCatching { System.loadLibrary("android_servers") }
+                val dcClass = runCatching {
+                    Class.forName("com.android.server.display.DisplayControl")
+                }.getOrElse {
+                    val cl = dalvik.system.PathClassLoader("/system/framework/services.jar", ClassLoader.getSystemClassLoader())
+                    cl.loadClass("com.android.server.display.DisplayControl")
+                }
+                val getIds = dcClass.getDeclaredMethod("getPhysicalDisplayIds").apply { isAccessible = true }
+                val ids = getIds.invoke(null) as? LongArray
+                val firstId = ids?.firstOrNull() ?: return@runCatching null
+                val getTok = dcClass.getDeclaredMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType).apply {
+                    isAccessible = true
+                }
+                getTok.invoke(null, firstId) as? IBinder
+            }.getOrNull()
+        }
+
+        private fun setPhysicalPanelPower(off: Boolean): Boolean {
+            ensureReflection()
+            val setMode = setDisplayPowerModeMethod
+            val token = physicalDisplayTokenCached
+            if (setMode != null && token != null) {
+                val scOk = runCatching {
+                    setMode.invoke(null, token, if (off) powerModeOff else powerModeNormal)
+                    true
+                }.getOrDefault(false)
+                if (scOk) {
+                    surfaceControlBlanked = off
+                    return true
+                }
+            }
+            surfaceControlBlanked = false
+
+            val idm = idmInstance
+            val req = requestDisplayPowerMethod
+            if (idm != null && req != null) {
+                return runCatching {
+                    val pType = req.parameterTypes[1]
+                    val arg: Any = if (pType == Boolean::class.javaPrimitiveType) {
+                        !off
+                    } else {
+                        if (off) Display.STATE_OFF else Display.STATE_UNKNOWN
+                    }
+                    req.invoke(idm, Display.DEFAULT_DISPLAY, arg)
+                    true
+                }.getOrDefault(false)
+            }
+            return false
+        }
+
+        private fun ensureVirtualDisplayAwakeInternal() {
+            val dispId = targetDisplayId
+            if (dispId <= Display.DEFAULT_DISPLAY) return
+            ensureReflection()
+            val idm = idmInstance
+            val req = requestDisplayPowerMethod
+            if (idm != null && req != null) {
                 runCatching {
-                    val tag = if (!inProcess && Process.myUid() == Process.SHELL_UID) "$SHELL_PKG:aare_group" else "aare:standalone_group"
-                    val pLock = pm.newWakeLock(
-                        PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                        tag,
-                    ).apply { setReferenceCounted(false) }
-                    pLock.acquire()
-                    phoneBrightWakeLock = pLock
+                    val pType = req.parameterTypes[1]
+                    val arg: Any = if (pType == Boolean::class.javaPrimitiveType) true else Display.STATE_ON
+                    req.invoke(idm, dispId, arg)
+                }
+            }
+            if (perDisplayWakeLock == null && pm != null) {
+                perDisplayWakeLock = runCatching {
+                    val m = PowerManager::class.java.getMethod(
+                        "newWakeLock",
+                        Int::class.javaPrimitiveType,
+                        String::class.java,
+                        Int::class.javaPrimitiveType,
+                    )
+                    (m.invoke(
+                        pm,
+                        PowerManager.SCREEN_DIM_WAKE_LOCK,
+                        "$tagPrefix:aare_vd_$dispId",
+                        dispId,
+                    ) as? PowerManager.WakeLock)?.apply { setReferenceCounted(false) }
+                }.getOrNull()
+            }
+            runCatching {
+                if (perDisplayWakeLock?.isHeld == false) perDisplayWakeLock?.acquire()
+            }
+        }
+
+        private fun refocusActiveAppOnDisplay() {
+            val dispId = targetDisplayId
+            if (dispId <= 0) return
+            val atm = resolveActivityTaskManager()
+            val pkg = activePackage
+            if (atm != null && pkg.isNotBlank()) {
+                val matched = findRunningTask(atm, pkg)
+                if (matched != null && matched.taskId > 0) {
+                    if (matched.displayId != dispId) {
+                        moveTaskToDisplay(atm, matched.taskId, dispId)
+                    } else {
+                        runCatching {
+                            atm.javaClass.getMethod("setFocusedRootTask", Int::class.javaPrimitiveType)
+                                .invoke(atm, matched.taskId)
+                        }.onFailure {
+                            runCatching {
+                                atm.javaClass.getMethod("setFocusedStack", Int::class.javaPrimitiveType)
+                                    .invoke(atm, matched.taskId)
+                            }
+                        }
+                    }
+                }
+            }
+            focusDisplayToTop(atm, dispId)
+            display?.let { vd -> nudgeDisplayComposite(hostCtx, vd) }
+        }
+
+        private fun dismissKeyguardInternal() {
+            ensureReflection()
+            val wm = iwmInstance ?: return
+            val m = dismissKeyguardMethod ?: return
+            runCatching {
+                when (m.parameterTypes.size) {
+                    0 -> m.invoke(wm)
+                    1 -> m.invoke(wm, null)
+                    2 -> m.invoke(wm, null, null)
+                }
+            }
+        }
+
+        private fun wakeUpSystemInternal() {
+            val powerMgr = pm
+            val woke = if (powerMgr != null) {
+                runCatching {
+                    try {
+                        powerMgr.javaClass.getMethod(
+                            "wakeUp",
+                            Long::class.javaPrimitiveType,
+                            Int::class.javaPrimitiveType,
+                            String::class.java,
+                        ).invoke(powerMgr, SystemClock.uptimeMillis(), 0, "$tagPrefix:aare")
+                    } catch (_: NoSuchMethodException) {
+                        powerMgr.javaClass.getMethod("wakeUp", Long::class.javaPrimitiveType)
+                            .invoke(powerMgr, SystemClock.uptimeMillis())
+                    }
+                    true
+                }.getOrDefault(false)
+            } else {
+                false
+            }
+            if (!woke) {
+                runCatching {
+                    val now = SystemClock.uptimeMillis()
+                    val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_WAKEUP, 0, 0, -1, 0, 0, SOURCE_KEYBOARD)
+                    val up = KeyEvent(now, now + 10L, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_WAKEUP, 0, 0, -1, 0, 0, SOURCE_KEYBOARD)
+                    setDisplayId(down, Display.DEFAULT_DISPLAY)
+                    setDisplayId(up, Display.DEFAULT_DISPLAY)
+                    inject(down)
+                    inject(up)
                 }
             }
         }
@@ -780,8 +1561,10 @@ class LaunchHostService(
             runCatching { vd.resize(safeW, safeH, safeDpi) }
             runCatching { vd.surface = surface }
         }
+        displayId = id
         baseWidth = safeW
         baseHeight = safeH
+        activePackage = pkg
         keepDisplayLandscape(id)
         ensureDisplayAwake(ctx, id, keepPhoneAwakeToo = !hasOwnDisplayGroup(id))
 
@@ -1141,6 +1924,9 @@ class LaunchHostService(
         val dt = if (downTime > 0L) downTime else now
         val et = if (eventTime >= dt) eventTime else now
         val masked = action and MotionEvent.ACTION_MASK
+        if (masked == MotionEvent.ACTION_DOWN) {
+            powerController?.onCarInteraction()
+        }
         val lifted = masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_CANCEL
         val props = arrayOf(
             MotionEvent.PointerProperties().apply {
@@ -1976,6 +2762,24 @@ class LaunchHostService(
         const val DISPLAY_IME_POLICY_FALLBACK_DISPLAY = 1
         const val USER_CURRENT = -2
         const val LOCATION_TIMEOUT_S = 10L
+        const val PANEL_OFF_MARKER_PATH = "/data/local/tmp/aare_car_panel_off"
+
+        @Volatile private var sharedPanelOffMode: Boolean = false
+
+        private fun isSharedPanelOffSet(): Boolean =
+            sharedPanelOffMode || runCatching { java.io.File(PANEL_OFF_MARKER_PATH).exists() }.getOrDefault(false)
+
+        private fun setSharedPanelOff(off: Boolean) {
+            sharedPanelOffMode = off
+            runCatching {
+                val f = java.io.File(PANEL_OFF_MARKER_PATH)
+                if (off) {
+                    if (!f.exists()) f.createNewFile()
+                } else {
+                    if (f.exists()) f.delete()
+                }
+            }
+        }
 
         // VirtualDisplay flags (public + hidden bits). Hidden ones let a foreign app run and take focus.
         const val FLAG_PUBLIC = 1 shl 0

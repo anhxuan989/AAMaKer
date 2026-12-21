@@ -434,6 +434,7 @@ class CarRuntime(
     private var lightSensor: LightSensorFeed? = null
     /** Set by [stop]: a settings change queued before it must not start the light sensor again. */
     private var stopped = false
+    @Volatile var disconnecting: Boolean = false
     /** The head unit's driver position. */
     var rightHandDrive = false
         set(v) { field = v; applyScreenSettings() }
@@ -746,6 +747,7 @@ class CarRuntime(
 
     fun stop() {
         stopped = true
+        disconnecting = true
         ui.activeFloatingBubblePkg = null
         running.remove(this)
         phoneAssistant.disconnect()

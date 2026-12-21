@@ -113,6 +113,12 @@ interface ILaunchHost {
      */
     boolean hideVoiceSession(String packageName) = 27;
 
+    /** Tear down this app's virtual display during an in-car app switch without waking or unblanking the phone panel. */
+    void stopForSwitch(boolean keepPhoneDark) = 28;
+
+    /** Unblank and restore the physical phone panel when the Car OS session disconnects. */
+    void restorePhonePanel() = 29;
+
     /** Shizuku's user-service teardown call. */
     void destroy() = 16777114;
 }

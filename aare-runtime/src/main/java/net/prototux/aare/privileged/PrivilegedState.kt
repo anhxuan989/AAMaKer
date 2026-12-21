@@ -39,8 +39,8 @@ data class PrivilegedState(
     /** Car audio through Shizuku: Android 12+, where the shell can attribute the recording. */
     val audioShizuku: Boolean get() = sdk >= Build.VERSION_CODES.S && shizukuReady
 
-    /** Car audio through root: Android 12+, where the helper can record as the shell. */
-    val audioRoot: Boolean get() = sdk >= Build.VERSION_CODES.S && rootUsable
+    /** Car audio through root: Android 10+ (UID 1000 system on API 29-30, UID 2000 shell on API 31+). */
+    val audioRoot: Boolean get() = sdk >= Build.VERSION_CODES.Q && rootUsable
 
     /** The Shizuku audio helper itself, for whichever feature: no version gate, its callers have theirs. */
     val shellAudioHelper: Boolean get() = shizukuReady

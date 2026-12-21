@@ -1,5 +1,6 @@
 package net.prototux.aare.audio
 
+import android.os.Build
 import android.os.Looper
 import android.os.Process
 import android.system.Os
@@ -10,10 +11,11 @@ import net.prototux.aare.root.RootHandover
  * The root audio helper, run by [RootAudio] the way scrcpy and Shizuku run a helper:
  * `su -c "CLASSPATH=<apk> app_process / net.prototux.aare.audio.SuAudioMain <appPackage>"`.
  *
- * It serves the very [ShellAudioService] the Shizuku helper does, as the shell uid (see
- * [asShellFromTheStart]): the same binder, so root gets everything Shizuku does. The binder goes
- * back to AARE by a broadcast only this start's token opens ([RootHandover]). The helper ends when
- * AARE closes its stdin, or dies, after stopping every capture (the phone gets its sound back).
+ * It serves the very [ShellAudioService] the Shizuku helper does, as the shell uid on Android 12+
+ * or system uid (1000) on Android 10–11 (see [asUidFromTheStart]): the same binder, so root gets
+ * everything Shizuku does. The binder goes back to AARE by a broadcast only this start's token
+ * opens ([RootHandover]). The helper ends when AARE closes its stdin, or dies, after stopping every
+ * capture (the phone gets its sound back).
  * No minification in release (optimization disabled), so the class survives under this exact name.
  */
 object SuAudioMain {
@@ -21,7 +23,8 @@ object SuAudioMain {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        if (Process.myUid() == 0) return asShellFromTheStart(args)
+        val targetUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SHELL_UID else SYSTEM_UID
+        if (Process.myUid() == 0) return asUidFromTheStart(args, targetUid)
         val appPackage = args.getOrNull(0) ?: return
         val token = RootHandover.readToken() ?: return
         // A bare app_process main thread has no Looper, and the system context (ActivityThread's
@@ -34,9 +37,10 @@ object SuAudioMain {
         val appUid = HelperCaller.ofPackage(system, appPackage)
         if (appUid == HelperCaller.UNKNOWN) { System.err.println("no uid for $appPackage"); return }
         val service = ShellAudioService(null, appUid)
-        runCatching { actAsShellApp(system) }.onFailure { System.err.println("could not act as the shell app: ${describeFailure(it)}") }
-        // Sent as the shell, which the process is: a package of another uid would be refused.
-        val ctx = ShellContext(system)
+        val pkg = callerPackageForUid()
+        runCatching { actAsShellApp(system, pkg, Process.myUid()) }.onFailure { System.err.println("could not act as $pkg: ${describeFailure(it)}") }
+        // Sent as the current uid (shell on 12+, system on 10–11): a package of another uid would be refused.
+        val ctx = ShellContext(system, pkg)
         if (!RootHandover.handBack(ctx, ACTION, appPackage, token, service)) service.destroy()
         Thread {
             runCatching { while (System.`in`.read() >= 0) Unit }
@@ -46,24 +50,24 @@ object SuAudioMain {
     }
 
     /**
-     * Starts this helper again as the shell, in this process (exec): the policy's recorder needs the
-     * shell's CAPTURE_AUDIO_OUTPUT, and every thread has to be the shell. Changing the uid in place
-     * isn't enough: it changes only the calling thread, and app_process started its binder threads,
-     * which serve AARE's calls, before main; the policy then failed with "Calling uid: 2000 doesn't
-     * match source uid: 0". AARE's token is still unread on stdin, which the new image keeps.
+     * Starts this helper again as [targetUid] (shell 2000 on Android 12+, system 1000 on Android 10–11),
+     * in this process (exec): the policy's recorder needs CAPTURE_AUDIO_OUTPUT, and every thread has to
+     * share that uid. Changing the uid in place isn't enough: it changes only the calling thread, and
+     * app_process started its binder threads, which serve AARE's calls, before main; the policy then
+     * failed with "Calling uid doesn't match source uid: 0". AARE's token is still unread on stdin, which
+     * the new image keeps.
      */
-    private fun asShellFromTheStart(args: Array<String>) {
+    private fun asUidFromTheStart(args: Array<String>, targetUid: Int) {
         try {
-            Os.setgid(SHELL_UID)
-            Os.setuid(SHELL_UID)
+            Os.setgid(targetUid)
+            Os.setuid(targetUid)
             // CLASSPATH (AARE's APK) comes with the environment.
             val env = System.getenv().map { (k, v) -> "$k=$v" }.toTypedArray()
             Os.execve(APP_PROCESS, arrayOf(APP_PROCESS, "/", SuAudioMain::class.java.name) + args, env)
         } catch (e: Exception) {
-            System.err.println("could not start again as the shell: ${describeFailure(e)}")
+            System.err.println("could not start again as uid $targetUid: ${describeFailure(e)}")
         }
     }
 
-    private const val SHELL_UID = 2000
     private const val APP_PROCESS = "/system/bin/app_process"
 }

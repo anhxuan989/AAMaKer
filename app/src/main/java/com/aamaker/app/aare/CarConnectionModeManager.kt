@@ -336,7 +336,27 @@ object CarConnectionModeManager {
                     aareSettings.splitScreen = true
                     p.edit().putBoolean("split_screen_v2_initialized", true).apply()
                 }
+                if (!p.contains("standalone_keep_awake_initialized")) {
+                    aareSettings.standaloneKeepScreenAwake = true
+                    p.edit().putBoolean("standalone_keep_awake_initialized", true).apply()
+                }
                 aareSettings.settleDefaults()
+                if (runCatching { Shell.isAppGrantedRoot() == true }.getOrDefault(false)) {
+                    if (!aareSettings.rootAllowed) {
+                        aareSettings.rootAllowed = true
+                    }
+                    net.prototux.aare.privileged.Privileged.rootGranted(app)
+                } else if (!aareSettings.rootAllowed && (LsposedBridge.isRooted() || net.prototux.aare.root.Root.found())) {
+                    watcherScope.launch {
+                        val isRoot = runCatching { Shell.getShell().isRoot }.getOrDefault(false)
+                        if (isRoot) {
+                            aareSettings.rootAllowed = true
+                            net.prototux.aare.privileged.Privileged.rootGranted(app)
+                        } else {
+                            net.prototux.aare.root.Root.ask(app) {}
+                        }
+                    }
+                }
                 DiagLog.init(app)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && aareSettings.developerMode) {
                     DevLog.start(app)

@@ -234,8 +234,12 @@ class CarSession(
             navBridge?.updatePhone(g)
         }
         runtime.start()
+        runtime.disconnecting = false
         settings.registerListener(carKeyPrefsListener)
         watchCaptureMeans()
+        if (!settings.rootAllowed && net.prototux.aare.root.Root.found() && !net.prototux.aare.privileged.Privileged.state.value.rootRefused) {
+            net.prototux.aare.root.Root.ask(context) {}
+        }
         listener.onStatus(this, context.getString(R.string.notif_status_connecting_to, transport.name))
     }
 
@@ -1920,6 +1924,7 @@ class CarSession(
 
     private fun teardown() {
         closed = true
+        runtime.disconnecting = true
         net.prototux.aare.ui.car.CarFocusVisibility.rotary = false // the next car may have no knob
         net.prototux.aare.ui.car.CarFocusVisibility.tilt = false
         net.prototux.aare.ui.car.CarFocusVisibility.touchscreen = true
@@ -1973,6 +1978,11 @@ class CarSession(
         // Stop/pause all playing audio apps after virtual displays & audio capture pipes have torn down
         // so standalone video/music apps cannot resume or fall back onto the phone speaker.
         if (establishedSession || reachedHeadUnit || feedingCar) {
+            if (net.prototux.aare.launch.AppLauncher.available(context)) {
+                Thread {
+                    runCatching { net.prototux.aare.launch.AppLauncher.restorePhonePanel(context) }
+                }.apply { isDaemon = true; name = "aare-restore-panel" }.start()
+            }
             handleSessionEndAudio(
                 context = context,
                 media = media,
