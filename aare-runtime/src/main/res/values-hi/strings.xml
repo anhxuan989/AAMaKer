@@ -155,4 +155,61 @@
     <string name="floating_bubble_toggle_subtitle">CAR OS पर फ़्लोटिंग बबल समर्थित ऐप खोलने के बाद डॉक पर होम बटन दबाने पर उसका कॉम्पैक्ट बबल डैशबोर्ड और अन्य ऐप्स के ऊपर तैरता रहता है।</string>
     <string name="floating_bubble_app_toggle">इस ऐप के लिए फ़्लोटिंग बबल मोड चालू/बंद करें</string>
     <string name="wireless_error_vpn_blocks_car_wifi">फ़ोन का VPN CAR OS को कार के Wi-Fi का उपयोग करने से रोक रहा है: अपने VPN ऐप में AAMaKer को बहिष्कृत ऐप्स (Split Tunneling) में जोड़ें, Shizuku / Local ADB चालू करें, या VPN बंद करें</string>
+
+    <string name="about_thanks_mvp">सबसे मूल्यवान योगदानकर्ता</string>
+    <string name="ble_knob_title">ब्लूटूथ नॉब</string>
+    <string name="ble_knob_hint">बिना नॉब वाली कार स्क्रीन के लिए अपना स्वयं का नॉब: ESP32 या समान डिवाइस जो नॉब प्रोटोकॉल चलाता है। प्रोजेक्ट करते समय CAR OS इससे कनेक्ट होता है। Android 11 और उससे पहले इसे खोजने के लिए लोकेशन चालू होनी चाहिए।</string>
+    <string name="ble_knob_scan">नॉब खोजें</string>
+    <string name="ble_knob_scanning">नॉब खोज रहा है…</string>
+    <string name="ble_knob_picked">नॉब: %1$s (%2$s)</string>
+    <string name="ble_knob_connected">कनेक्टेड</string>
+    <string name="ble_knob_not_connected">कनेक्ट नहीं है: प्रोजेक्ट करते समय CAR OS इससे कनेक्ट होता है</string>
+    <string name="ble_knob_forget">नॉब भूल जाएँ</string>
+    <string name="ble_knob_buttons_hint">एक बार दबाने के बाद इसके बटन उन्नत → कार बटन में दिखाई देंगे, जहाँ प्रत्येक को एक क्रिया दी जा सकती है।</string>
+    <string name="ble_knob_none_found">कोई नॉब नहीं मिला। क्या यह चालू और पास में है?</string>
+    <string name="ble_knob_scan_failed">नॉब खोजा नहीं जा सका: ब्लूटूथ अनुमति और यह कि ब्लूटूथ (Android 11 और पहले लोकेशन भी) चालू है, जाँचें।</string>
+    <string name="ble_knob_pairing">पेयर हो रहा है…</string>
+    <string name="ble_knob_pair_failed">नॉब से पेयर नहीं हो सका। पुनः प्रयास करें और Android का पेयरिंग अनुरोध स्वीकार करें।</string>
+    <string name="ble_knob_not_bonded">पेयर नहीं है: CAR OS केवल पेयर किए गए नॉब के बटन लेता है।</string>
+    <string name="ble_knob_pair">पेयर करें</string>
+
+    <string name="dash_cards_hint_turns">पहला कार्ड सबसे अधिक जगह लेता है, दूसरा हमेशा दिखता है और बाकी बारी-बारी से आते हैं: देखने के लिए स्वाइप करें।</string>
+    <string name="dash_stack_previous">पिछला कार्ड</string>
+    <string name="dash_stack_next">अगला कार्ड</string>
+    <string name="dash_stack_position">कार्ड %1$d / %2$d</string>
+    <string name="dash_rotate_title">कार्ड स्वतः बदलें</string>
+    <string name="dash_rotate_never">कभी नहीं</string>
+    <string name="dash_rotate_seconds">%1$d सेकंड</string>
+    <string name="dash_take_turns_title">जगह न होने पर कार्ड बारी-बारी से आएँ</string>
+    <string name="dash_take_turns_subtitle">अंतिम स्थान पर एक बार में एक: देखने के लिए स्वाइप करें</string>
+    <string name="dash_no_events">कोई ईवेंट नहीं</string>
+
+    <string name="faces_page_title">घड़ी और कस्टम कार्ड</string>
+    <string name="faces_page_subtitle">घड़ी की शैली और आपके अपने कार्ड</string>
+    <string name="faces_section_own">कस्टम कार्ड</string>
+    <string name="faces_own_hint">कंप्यूटर पर JSON फ़ाइलों के रूप में बनाए गए कार्ड यहाँ आयात करें। समान नाम वाला कार्ड बदल दिया जाएगा।</string>
+    <string name="faces_import">कार्ड आयात करें</string>
+    <string name="faces_failed">कार्ड आयात नहीं हुआ: %1$s</string>
+    <string name="faces_cant_read">फ़ाइल पढ़ी नहीं जा सकती</string>
+    <string name="faces_broken">पढ़ा नहीं जा सकता</string>
+    <string name="faces_sample_event">दोस्तों के साथ डिनर</string>
+    <string name="faces_sample_song">गीत का शीर्षक</string>
+    <string name="faces_sample_artist">कलाकार</string>
+    <string name="face_digital">डिजिटल</string>
+    <string name="face_stacked">स्टैक्ड</string>
+    <string name="face_weather">मौसम के साथ</string>
+    <string name="face_classic">क्लासिक</string>
+    <string name="face_minimal">मिनिमल</string>
+    <string name="face_rings">रिंग्स</string>
+    <string name="face_elegant">एलिगेंट</string>
+    <string name="face_segments">सेगमेंट्स</string>
+    <string name="face_agenda">एजेंडा</string>
+    <string name="face_plain">सादा</string>
+
+    <string name="audio_playback_details_adb">हर रीस्टार्ट या अपडेट के बाद फिर पूछा जाता है? adb से एक बार यह कमांड चलाएँ (USB डिबगिंग चालू करके) ताकि CAR OS बिना पूछे स्क्रीन-कैप्चर अनुमति वापस ले सके। यह वैकल्पिक है।</string>
+    <string name="audio_consent_tip_title">सुझाव: रीस्टार्ट के बाद अनुमति न पूछें</string>
+    <string name="audio_consent_tip">हर रीस्टार्ट या अपडेट के बाद Android फिर से स्क्रीन कैप्चर की अनुमति माँगता है। कंप्यूटर से एक बार adb द्वारा यह कमांड चलाएँ ताकि CAR OS इसे स्वतः वापस ले ले। वैकल्पिक।</string>
+    <string name="audio_consent_tip_copy">कॉपी करें</string>
+    <string name="audio_consent_tip_copied">कमांड कॉपी हो गया</string>
+    <string name="browser_page_stopped">पेज काम करना बंद कर दिया है। फिर से खोलने के लिए रीलोड करें।</string>
 </resources>

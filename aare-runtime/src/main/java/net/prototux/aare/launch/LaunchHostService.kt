@@ -2510,10 +2510,20 @@ class LaunchHostService(
             }
         }
     }
+    @SuppressLint("NewApi") // Android 8; this helper only runs from Android 12 on (PrivilegedState).
+    private fun onDisplay(id: Int): Bundle = ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle()
+
+    /** Launch [pkg]'s main activity onto [onDisplay]. */
+    @SuppressLint("QueryPermissionsNeeded")
+    private fun launch(ctx: Context, pkg: String, onDisplay: Int): Boolean = runCatching {
+        val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
+        startOn(ctx, intent, onDisplay(onDisplay))
+    }.onFailure { Log.w(TAG, "startActivity($pkg) failed: ${it.message}") }.getOrDefault(false)
 
     @SuppressLint("QueryPermissionsNeeded")
     private fun launchAssistant(ctx: Context, pkg: String, onDisplay: Int): Boolean {
-        val opts = ActivityOptions.makeBasic().setLaunchDisplayId(onDisplay).toBundle()
+        val opts = onDisplay(onDisplay)
         for (action in listOf(Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST)) {
             val intent = Intent(action).setPackage(pkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

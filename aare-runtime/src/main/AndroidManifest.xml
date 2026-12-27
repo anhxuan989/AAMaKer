@@ -4,6 +4,12 @@
 
     <uses-sdk tools:overrideLibrary="rikka.shizuku.api" />
 
+    <!--
+      Car App Library apps only accept hosts they trust. Apps built with androidx.car.app up to
+      1.8.0-beta01 also trust a host that holds this permission; on a phone no system package
+      defines it, so we define it (normal protection) and hold it. Newer library versions ignore it
+      on phones: those apps need our signing digest in their allow-list instead (see docs).
+    -->
     <permission
         android:name="android.car.permission.TEMPLATE_RENDERER"
         android:protectionLevel="normal"
@@ -18,6 +24,9 @@
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
+    <!-- Android 17: reaching the head unit's address on its Wi-Fi (or the LAN) needs this, else
+         connections time out silently. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
@@ -78,6 +87,15 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Aare" />
+
+        <!-- Takes the screen-capture consent back when Android gives it without asking. -->
+        <activity
+            android:name=".audio.CaptureConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
             android:name=".ui.CarPreviewActivity"
@@ -189,6 +207,7 @@
             </intent-filter>
         </activity>
 
+        <!-- Optional: touch for the phone screen shown in the car. -->
         <service
             android:name=".mirror.MirrorTouchService"
             android:exported="true"

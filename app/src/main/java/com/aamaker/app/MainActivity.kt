@@ -28,6 +28,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CarConnectionModeManager.init(this)
         AppListCache.warmUp(this)
+        if (savedInstanceState == null && CarConnectionModeManager.state.value.selectedMode.isAareReplacement) {
+            net.prototux.aare.audio.CaptureConsentActivity.takeBackIfSilent(
+                this,
+                net.prototux.aare.service.ProjectionService.state.value.audioCapture,
+                "AAMaKer opened"
+            )
+        }
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {

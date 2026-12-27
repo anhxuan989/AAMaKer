@@ -8,10 +8,10 @@ import org.junit.Test
 class MapSizedOnceTest {
     @Test
     fun onlyTheListedAppsAreRestarted() {
-        assertTrue(TemplateQuirks.mapSizedOnce("net.osmand.plus"))
-        assertTrue(TemplateQuirks.mapSizedOnce("net.osmand"))
-        assertFalse(TemplateQuirks.mapSizedOnce("app.comaps"))
-        assertFalse(TemplateQuirks.mapSizedOnce("app.organicmaps"))
+        assertTrue(TemplateQuirks.mapSizedOnce("net.osmand.plus", versionCode = 1L))
+        assertTrue(TemplateQuirks.mapSizedOnce("net.osmand", versionCode = 1L))
+        assertFalse(TemplateQuirks.mapSizedOnce("app.comaps", versionCode = 1L))
+        assertFalse(TemplateQuirks.mapSizedOnce("app.organicmaps", versionCode = 1L))
     }
 
     @Test

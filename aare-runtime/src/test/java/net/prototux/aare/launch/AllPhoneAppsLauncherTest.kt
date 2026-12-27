@@ -146,9 +146,10 @@ class AllPhoneAppsLauncherTest {
         val youtube = AppLauncher.helperName("app_standalone:com.google.android.youtube_0")
         val zalo = AppLauncher.helperName("app_standalone:com.zing.zalo_0")
 
-        assertTrue(maps.all { it.isLetterOrDigit() || it == '_' } && maps.length <= 32)
-        assertTrue(youtube.all { it.isLetterOrDigit() || it == '_' } && youtube.length <= 32)
-        assertTrue(zalo.all { it.isLetterOrDigit() || it == '_' } && zalo.length <= 32)
+        val maxLen = AppLauncher.NAME_LENGTH + AppLauncher.HASH_LENGTH
+        assertTrue(maps.all { it.isLetterOrDigit() || it == '_' } && maps.length <= maxLen)
+        assertTrue(youtube.all { it.isLetterOrDigit() || it == '_' } && youtube.length <= maxLen)
+        assertTrue(zalo.all { it.isLetterOrDigit() || it == '_' } && zalo.length <= maxLen)
         assertNotEquals(maps, youtube)
         assertNotEquals(youtube, zalo)
     }

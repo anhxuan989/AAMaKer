@@ -59,6 +59,9 @@ object SettingsBackup {
         "dashboard_cards" to Type.STRING,
         "dashboard_custom" to Type.BOOLEAN, // automatic or the layouts above
         "dashboard_layouts" to Type.STRING, // the personalized layouts, per head unit (its name and screen size, nothing secret)
+        "dashboard_take_turns" to Type.BOOLEAN,
+        "dashboard_rotate_seconds" to Type.INT,
+        "clock_face" to Type.STRING,
         "dashboard_media_first" to Type.BOOLEAN, // before dashboard_cards, same
         "show_calendar" to Type.BOOLEAN, // before dashboard_cards, same
         "car_theme" to Type.STRING,
@@ -121,7 +124,6 @@ object SettingsBackup {
         "builtin_car_fixes" to Type.BOOLEAN,
         "wireless_compatibility" to Type.STRING,
         "obd_adapter" to Type.BOOLEAN,
-        "developer_log_privacy" to Type.BOOLEAN,
         "auto_hide_rail" to Type.BOOLEAN,
         "auto_hide_seconds" to Type.INT,
         "floating_bubble_mode" to Type.BOOLEAN,
@@ -192,6 +194,7 @@ object SettingsBackup {
         "wireless_handshakes", // what worked with each car's adapter, by Bluetooth address
         "car_audio_full_volume_left", // recovery state for an interrupted capture
         "obd_adapter_address", // a Bluetooth device paired with this phone
+        "ble_knob_address", "ble_knob_name", // the same
         "obd_simulated", // debug builds only
         "developer_mode", // writes log files on this phone
         "developer_log_privacy", // the developer log's privacy filter: switched off by hand only, like developer_mode on

@@ -18,8 +18,23 @@ val SPLIT_MIN_SCREEN_WIDTH = 500.dp
 /** Neither pane is ever dragged thinner than this while live-dragging the divider. */
 private val SPLIT_MIN_PANE_WIDTH = 190.dp
 
-/** The divider's touch strip; the visible line drawn inside it is thinner. */
-val SPLIT_DIVIDER_WIDTH: Dp get() = 2.dp
+/** The divider's physical seam gap between the two panes; the handle capsule floats centered on it. */
+val SPLIT_DIVIDER_WIDTH: Dp get() = 8.dp
+
+/** Visual thickness of the centered grip bar inside the idle divider handle capsule. */
+val SPLIT_HANDLE_THICKNESS: Dp get() = 5.dp
+
+/** Visual length of the centered grip bar inside the idle divider handle capsule. */
+val SPLIT_HANDLE_LENGTH: Dp get() = 44.dp
+
+/** Centered touch strip thickness over the idle seam so taps/drags register reliably without blocking app UI. */
+val SPLIT_DIVIDER_TOUCH_THICKNESS: Dp get() = 36.dp
+
+/** Centered touch strip length along the idle seam, leaving top/bottom edges of both apps unobstructed. */
+val SPLIT_DIVIDER_TOUCH_LENGTH: Dp get() = 104.dp
+
+/** Generous grab radius around the divider axis while in Resize Mode. */
+val SPLIT_RESIZE_GRAB_RADIUS: Dp get() = 84.dp
 
 /**
  * Where the divider rests once released: a third, half or two thirds of the content width. The

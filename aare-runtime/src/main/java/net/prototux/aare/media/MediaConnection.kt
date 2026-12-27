@@ -477,6 +477,7 @@ internal class MediaConnection(
         }
         val md = b.mediaMetadata
         val hasMedia = b.currentMediaItem != null || md.title != null
+        val playWanted = !Util.shouldShowPlayButton(b)
         val info = if (!hasMedia) null else PlaybackInfo(
             packageName = packageName,
             title = (md.title ?: md.displayTitle ?: "").toString(),
@@ -487,6 +488,7 @@ internal class MediaConnection(
             positionMs = b.currentPosition.coerceAtLeast(0),
             durationMs = b.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0) ?: 0,
             sampledAtMs = SystemClock.elapsedRealtime(),
+            playWanted = playWanted,
         )
         val error = b.playerError?.let { e ->
             val (label, intent) = errorAction(e.extras)
@@ -495,7 +497,7 @@ internal class MediaConnection(
         val (reservePrevious, reserveNext) = reservesSkipSlots(b.sessionExtras)
         _state.value = SourceState(
             info = info,
-            showPause = !Util.shouldShowPlayButton(b),
+            showPause = playWanted,
             canPrevious = b.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS),
             canNext = b.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT),
             reservePrevious = reservePrevious,

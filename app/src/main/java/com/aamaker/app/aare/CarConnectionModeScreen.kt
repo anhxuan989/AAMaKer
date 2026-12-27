@@ -488,7 +488,7 @@ fun CarConnectionModeScreen(
             }
 
             SectionGroup {
-                val pages = AareSettingsPage.entries.filter { it != AareSettingsPage.ABOUT }
+                val pages = AareSettingsPage.entries.filter { it != AareSettingsPage.ABOUT && it.parent == null }
                 pages.forEach { page ->
                     CategoryNavigationRow(
                         page = page,

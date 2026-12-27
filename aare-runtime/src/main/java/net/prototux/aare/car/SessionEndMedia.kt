@@ -62,7 +62,7 @@ private val MEDIA_USAGE_ATTRIBUTES = setOf(
  * as players do when any audio output disappears; otherwise it would fall back to the phone speaker.
  */
 internal fun pauseIfFeedingCar(media: MediaHub, feedingCar: Boolean) {
-    if (feedingCar && media.playback.value?.playing == true) media.pause()
+    if (feedingCar && media.playback.value?.playWanted == true) media.pause()
 }
 
 /**

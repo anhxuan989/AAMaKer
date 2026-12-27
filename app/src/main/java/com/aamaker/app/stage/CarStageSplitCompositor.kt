@@ -254,7 +254,7 @@ class CarStageSplitCompositor {
         style = Paint.Style.FILL
     }
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(135, 220, 225, 235)
+        color = Color.argb(185, 220, 225, 235)
         style = Paint.Style.FILL
     }
     private val handleActivePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -588,10 +588,10 @@ class CarStageSplitCompositor {
     fun hitTestSeamHandle(x: Float, y: Float): Boolean {
         if (!isSplitMode) return false
         val expanded = RectF(
-            seamHandleRect.left - 28f,
-            seamHandleRect.top - 28f,
-            seamHandleRect.right + 28f,
-            seamHandleRect.bottom + 28f
+            seamHandleRect.left - 38f,
+            seamHandleRect.top - 36f,
+            seamHandleRect.right + 38f,
+            seamHandleRect.bottom + 36f
         )
         return expanded.contains(x, y)
     }
@@ -959,8 +959,8 @@ class CarStageSplitCompositor {
 
                 val cx = (seamLeft + seamRight) * 0.5f
                 val cy = (area.top + area.bottom) * 0.5f
-                seamHandleRect = RectF(cx - 1.5f, cy - 20f, cx + 1.5f, cy + 20f)
-                canvas.drawRoundRect(seamHandleRect, 2f, 2f, if (isDraggingSeam) handleActivePaint else handlePaint)
+                seamHandleRect = RectF(cx - 3.5f, cy - 34f, cx + 3.5f, cy + 34f)
+                canvas.drawRoundRect(seamHandleRect, 3.5f, 3.5f, if (isDraggingSeam) handleActivePaint else handlePaint)
                 hasUiElements = true
 
                 if (showRightPicker) {

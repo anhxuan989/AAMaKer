@@ -9,8 +9,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -384,39 +387,89 @@ internal fun AppWorkspace(
                     }
                 }
 
-                // Child 2: Ultra-minimalist center handle pill over the 2.dp seam (Project Rule #2) — 1 tap activates Resize Mode!
+                // Child 2: Compact translucent center handle pill over the seam (Project Rule #2)
+                // — 1 tap activates Resize Mode, or drag directly in one motion!
+                val latestRestRatio by androidx.compose.runtime.rememberUpdatedState(restRatio)
+                val latestTotalSpanPx = with(density) { (totalSpan - SPLIT_DIVIDER_WIDTH).coerceAtLeast(1.dp).toPx() }
+                var directDragRaw by remember { mutableStateOf<Float?>(null) }
                 Box(
                     Modifier
                         .fillMaxSize()
                         .carAdjustable(RoundedCornerShape(percent = 50)) { step ->
                             actions.commitSplitRatio(stepSplitRatio(restRatio, step))
                         }
+                        .draggable(
+                            orientation = if (portrait) Orientation.Vertical else Orientation.Horizontal,
+                            state = rememberDraggableState { delta ->
+                                val base = directDragRaw ?: latestRestRatio
+                                val next = (base + delta / latestTotalSpanPx).coerceIn(0f, 1f)
+                                directDragRaw = next
+                                dragRatio = next
+                            },
+                            onDragStarted = {
+                                directDragRaw = latestRestRatio
+                                dragRatio = latestRestRatio
+                                state.splitResizing = true
+                            },
+                            onDragStopped = {
+                                val finalRaw = directDragRaw ?: latestRestRatio
+                                directDragRaw = null
+                                dragRatio = null
+                                actions.commitSplitRatio(finalRaw)
+                                state.splitResizing = false
+                            },
+                        )
                         .carClickable(RoundedCornerShape(percent = 50)) {
                             state.splitResizing = true
                         },
                     contentAlignment = Alignment.Center,
                 ) {
+                    val capsuleShape = RoundedCornerShape(percent = 50)
+                    val capsuleColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(
+                        alpha = if (resizing) 0.90f else 0.62f,
+                    )
+                    val capsuleBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                     val pillColor = if (resizing) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.90f)
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
                     }
                     if (!portrait) {
                         Box(
                             Modifier
-                                .width(2.dp)
-                                .height(22.dp)
-                                .clip(RoundedCornerShape(percent = 50))
-                                .background(pillColor),
-                        )
+                                .width(12.dp)
+                                .height(56.dp)
+                                .clip(capsuleShape)
+                                .background(capsuleColor)
+                                .border(1.dp, capsuleBorder, capsuleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .width(4.dp)
+                                    .height(36.dp)
+                                    .clip(capsuleShape)
+                                    .background(pillColor),
+                            )
+                        }
                     } else {
                         Box(
                             Modifier
-                                .width(22.dp)
-                                .height(2.dp)
-                                .clip(RoundedCornerShape(percent = 50))
-                                .background(pillColor),
-                        )
+                                .width(56.dp)
+                                .height(12.dp)
+                                .clip(capsuleShape)
+                                .background(capsuleColor)
+                                .border(1.dp, capsuleBorder, capsuleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .width(36.dp)
+                                    .height(4.dp)
+                                    .clip(capsuleShape)
+                                    .background(pillColor),
+                            )
+                        }
                     }
                 }
 
@@ -465,7 +518,7 @@ internal fun AppWorkspace(
             }
         } else {
             val totalPx = if (isPortrait) h else w
-            val divPx = 2.dp.roundToPx().coerceIn(1, (totalPx / 8).coerceAtLeast(1))
+            val divPx = SPLIT_DIVIDER_WIDTH.roundToPx().coerceIn(4, (totalPx / 8).coerceAtLeast(4))
             val usablePx = (totalPx - divPx).coerceAtLeast(2)
             val firstSpan = (usablePx * restRatio).toInt().coerceIn(1, usablePx - 1)
             val secondSpan = (usablePx - firstSpan).coerceAtLeast(1)
@@ -479,8 +532,8 @@ internal fun AppWorkspace(
             val pSecondary = measurables[1].measure(
                 if (isPortrait) Constraints.fixed(w, secondarySpan) else Constraints.fixed(secondarySpan, h),
             )
-            val hitThicknessPx = 20.dp.roundToPx().coerceAtMost(totalPx)
-            val hitLengthPx = 48.dp.roundToPx().coerceAtMost(if (isPortrait) w else h)
+            val hitThicknessPx = SPLIT_DIVIDER_TOUCH_THICKNESS.roundToPx().coerceAtMost(totalPx)
+            val hitLengthPx = SPLIT_DIVIDER_TOUCH_LENGTH.roundToPx().coerceAtMost(if (isPortrait) w else h)
             val pDivider = measurables[2].measure(
                 if (isPortrait) Constraints.fixed(hitLengthPx, hitThicknessPx) else Constraints.fixed(hitThicknessPx, hitLengthPx),
             )
@@ -567,7 +620,7 @@ private fun SplitResizeOverlay(
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (dragRatio != null) 0.34f else 0.20f))
                 .pointerInput(portrait) {
-                    val grabRadiusPx = with(density) { 64.dp.toPx() }
+                    val grabRadiusPx = with(density) { SPLIT_RESIZE_GRAB_RADIUS.toPx() }
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         down.consume()
@@ -610,12 +663,12 @@ private fun SplitResizeOverlay(
                     }
                 },
             content = {
-                // Compact guide line + slim handle pill with chevrons & live ratio
+                // Compact guide line + comfortable handle pill with chevrons & live ratio
                 Box(contentAlignment = Alignment.Center) {
                     if (!portrait) {
                         Box(
                             Modifier
-                                .width(2.dp)
+                                .width(3.dp)
                                 .fillMaxHeight()
                                 .background(MaterialTheme.colorScheme.primary),
                         )
@@ -623,28 +676,28 @@ private fun SplitResizeOverlay(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .height(2.dp)
+                                .height(3.dp)
                                 .background(MaterialTheme.colorScheme.primary),
                         )
                     }
                     Row(
                         Modifier
                             .clip(RoundedCornerShape(percent = 50))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f))
-                            .border(1.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(percent = 50))
-                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.94f))
+                            .border(1.5.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(percent = 50))
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(1.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Icon(
                             imageVector = if (portrait) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronLeft,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = "$pctFirst:$pctSecond",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onPrimary,
                             maxLines = 1,
                         )
@@ -652,7 +705,7 @@ private fun SplitResizeOverlay(
                             imageVector = if (portrait) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -1399,10 +1452,13 @@ internal fun Dashboard(
             DashCard.VEHICLE.id -> car.hasVehicleData()
             DashCard.QUEUE.id -> state.mediaQueue.isNotEmpty()
             DashCard.VISUALIZER.id -> state.nowPlaying?.playing == true && !state.drivingRestricted
-            else -> false
+            // One of the user's cards: while its file is there.
+            else -> FaceCard.of(id)?.let { it.faceId in state.faces } == true
         }
     }
-    val known: (String) -> Boolean = { id -> DashCard.entries.any { it.id == id } }
+    // The user's cards are known while their file is there: a deleted one's place in a saved layout closes up.
+    val known: (String) -> Boolean = { id -> DashCard.byId(id) != null || FaceCard.of(id)?.let { it.faceId in state.faces } == true }
+    val ownCards = remember(state.faces) { state.faces.entries.associate { (id, spec) -> FaceCard(id).id to spec.name } }
     // The whole area, not padded by the caller: a layout's Border can be narrower than [padding], and
     // a card laid out past its parent's edge would be cut short and miss touches there.
     BoxWithConstraints(modifier) {
@@ -1454,6 +1510,9 @@ internal fun Dashboard(
         // automatic layout draws them exactly as before the editor, a small screen's strip compact.
         val fit = editor != null || tree != automatic
         val strip = !fit && dashboardLayout(w, h, gutter.value) == DashLayout.NARROW && geometry.leaves.size > 1
+        // The automatic dashboard only, with the setting on: the cards with no room take turns in its last place.
+        val turns = if (editor != null || tree != automatic || !state.dashTakeTurns) emptyList()
+            else dashboardTurns(state.dashboardCards.map { it.id }, tree.leaves().map { it.cardId }, hasContent)
         val big = geometry.leaves.maxByOrNull { it.rect.width * it.rect.height }?.leaf?.id
         Box(Modifier.fillMaxSize().onFocusChanged { editor?.dashFocused = it.hasFocus }) {
             // All the cards side by side under one parent, keyed by card, the same with or without the
@@ -1482,17 +1541,27 @@ internal fun Dashboard(
                             LocalCardBorder provides leaf.borderArgb?.takeIf { leaf.borderDp > 0 }?.let { CardBorder(Color(it), leaf.borderDp.dp) },
                             LocalCardArt provides (if (leaf.showArt && cardTakesArt(leaf.cardId)) leaf.artOpacity / 100f else 0f),
                             LocalCardInset provides cardInsets(corner, card.width, card.height),
+                            LocalOwnCards provides ownCards,
                         ) {
                             // A strip too low for the full card (a small screen's second card) gets the compact one.
                             val compact = if (fit) card.height < 140f else strip && leaf.id != big
-                            if (hasContent(leaf.cardId)) DashSlot(leaf.cardId, leaf.id == primaryMap, state, actions, navMap, Modifier.fillMaxSize(), compact = compact)
+                            if (turns.isNotEmpty() && leaf.cardId == turns.first()) CardStack(
+                                turns, turns,
+                                current = { state.dashTurnCard?.takeIf { it in turns } ?: turns.first() },
+                                onCurrent = { state.dashTurnCard = it },
+                                seconds = state.dashRotateSeconds, modifier = Modifier.fillMaxSize(),
+                            ) { id, m -> DashSlot(id, primaryMap = false, state, actions, navMap, m, compact = compact) }
+                            else if (hasContent(leaf.cardId)) DashSlot(leaf.cardId, leaf.id == primaryMap, state, actions, navMap, Modifier.fillMaxSize(), compact = compact)
+                            // A calendar kept on screen with nothing today: the coming week's first event, else "No events".
+                            else if (leaf.cardId == DashCard.CALENDAR.id && state.laterEvents.isNotEmpty())
+                                Card(Modifier.fillMaxSize()) { CalendarAgendaCard(state.laterEvents, actions::navigateTo, Modifier.fillMaxSize()) }
                             else EmptyCard(leaf.cardId, Modifier.fillMaxSize())
                         }
                         if (editor != null) EditorVeil(editor, leaf, i, card, geometry)
                     }
                 }
             }
-            if (editor != null) EditorOverlay(editor, geometry, ox, pad)
+            if (editor != null) CompositionLocalProvider(LocalOwnCards provides ownCards) { EditorOverlay(editor, geometry, ox, pad) }
         }
         if (state.pickingMediaApp) {
             MediaAppPickerModal(state = state, actions = actions, modifier = Modifier.fillMaxSize())
@@ -1530,8 +1599,12 @@ private fun DashSlot(
     modifier: Modifier,
     compact: Boolean,
 ) {
-    when (DashCard.entries.firstOrNull { it.id == cardId }) {
-        null -> Unit
+    when (DashCard.byId(cardId)) {
+        // One of the user's cards (nothing for an id from a later version).
+        null -> FaceCard.of(cardId)?.let { state.faces[it.faceId] }?.let { spec ->
+            val background = !slotHasBackground()
+            Card(modifier) { FaceView(spec, state, Modifier.fillMaxSize(), background) }
+        }
         DashCard.MAP -> if (primaryMap) NavCard(state, actions, navMap, modifier) else Card(modifier, onClick = { state.app(state.activeNavAppId)?.let(actions::openApp) }) {
             Box(Modifier.fillMaxSize().padding(cardPadding(16.dp)), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.dash_layout_map_elsewhere), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
@@ -1556,7 +1629,7 @@ private fun DashSlot(
             }
         }
         DashCard.TRIP -> TripCard(state, actions, compact, modifier)
-        DashCard.CLOCK -> ClockCard(modifier)
+        DashCard.CLOCK -> ClockCard(state, modifier)
         DashCard.PHONE -> PhoneCard(state, actions, modifier)
         DashCard.SPEED -> SpeedCard(CarData.state.collectAsState().value, modifier)
         DashCard.VEHICLE -> VehicleCard(CarData.state.collectAsState().value, modifier)
@@ -1587,10 +1660,11 @@ private fun EmptyCard(cardId: String, modifier: Modifier) = Card(modifier) {
         DashCard.TRIP.id -> R.string.dash_trip_none
         DashCard.QUEUE.id -> R.string.dash_queue_empty
         DashCard.CAR.id -> R.string.dash_car_none
+        DashCard.CALENDAR.id -> R.string.dash_no_events
         else -> R.string.common_nothing_to_show
     }
     Column(Modifier.fillMaxSize().padding(cardPadding(12.dp)), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        FitText(stringResource(cardLabel(cardId)), MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, minSize = 12.sp)
+        FitText(cardName(cardId), MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, minSize = 12.sp)
         FitText(stringResource(message), MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center, minSize = 11.sp, maxLines = 3)
     }
@@ -1659,7 +1733,7 @@ internal fun Card(modifier: Modifier, onClick: (() -> Unit)? = null, content: @C
                 .let { if (picture != null) it.paint(picture, sizeToIntrinsics = false, contentScale = ContentScale.Crop) else it }
                 .background(own ?: MaterialTheme.colorScheme.surfaceContainer)
                 .let { if (border > 0.dp && ownBorder == null) it.border(border, MaterialTheme.colorScheme.outline, shape) else it }
-                .carClickable(shape, onClick = onClick)
+                .carClickable(shape, card = true, onClick = onClick)
                 .drawWithContent {
                     drawContent()
                     // Its own line, over the content and under the focus ring (half the stroke is clipped off).
@@ -1672,7 +1746,7 @@ internal fun Card(modifier: Modifier, onClick: (() -> Unit)? = null, content: @C
                     }
                 },
         ) {
-            CompositionLocalProvider(LocalCardShape provides null, LocalCardColor provides null, LocalCardImage provides null, LocalCardBorder provides null) {
+            CompositionLocalProvider(LocalCardShape provides null, LocalCardOutline provides shape, LocalCardColor provides null, LocalCardImage provides null, LocalCardBorder provides null) {
                 // One branch either way, so dragging the opacity doesn't re-create the card's content.
                 val scheme = MaterialTheme.colorScheme
                 val cardScheme = remember(scheme, own) { own?.let { cardScheme(scheme, it) } ?: scheme }
@@ -2948,9 +3022,11 @@ internal fun NoticeOverlay(state: CarUiState, actions: CarActions, modifier: Mod
                 style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        notice.actions.forEach { (label, run) ->
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clip(MaterialTheme.shapes.medium).carClickable(MaterialTheme.shapes.medium) { run(); actions.dismissNotice(notice) }.padding(16.dp))
+        notice.actions.forEachIndexed { i, (label, run) ->
+            val button = Modifier.clip(MaterialTheme.shapes.medium).carClickable(MaterialTheme.shapes.medium) { run(); actions.dismissNotice(notice) }.padding(16.dp)
+            val icon = notice.actionIcons.getOrNull(i)
+            if (icon != null) Image(icon, null, button.size(32.dp))
+            else Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = button)
         }
         RoundIcon(Icons.Rounded.Close, stringResource(R.string.common_dismiss), filled = false) { actions.dismissNotice(notice) }
     }
